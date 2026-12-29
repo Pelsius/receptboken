@@ -13,6 +13,13 @@ html{--display:Bahnschrift,"DIN Alternate","Avenir Next","Segoe UI",Roboto,syste
 html[data-mode=dark]{color-scheme:dark;
   --bg:#0a1721;--surface:#142734;--ink:#e9f2f8;--muted:#a9bfce;--line:#6b8496;--soft:#294152;
   --accent:#6bcbff;--on:#04202f;--tint:#1f3c4f;--band:#10405a;--band-ink:#fff}
+/* Named themes, same colours as in the metadata app */
+html[data-theme=sunrise]{--bg:#fbe6ec;--surface:#fffafb;--ink:#2c1d22;--muted:#644a53;--line:#a07985;--soft:#e8c7d1;--accent:#a93456;--on:#fff;--tint:#f5d9e2;--band:#a93456;--band-ink:#fff}
+html[data-theme=morning]{--bg:#e0eed6;--surface:#f6fbf2;--ink:#1b2817;--muted:#465a3e;--line:#7a916c;--soft:#b8d0a8;--accent:#2f6b3f;--on:#fff;--tint:#d3e5c6;--band:#2f6b3f;--band-ink:#fff}
+html[data-theme=midday]{--bg:#e3f0fa;--surface:#fbfdff;--ink:#14202d;--muted:#475a6b;--line:#758da2;--soft:#b9d3e8;--accent:#0a5a99;--on:#fff;--tint:#d3e6f5;--band:#0a5a99;--band-ink:#fff}
+html[data-theme=afternoon]{--bg:#f2dfc2;--surface:#fdf6ea;--ink:#2b1f12;--muted:#5a4630;--line:#98804f;--soft:#d9bf96;--accent:#8a4a12;--on:#fff;--tint:#ead2ae;--band:#8a4a12;--band-ink:#fff}
+html[data-theme=sunset]{--bg:#19163a;--surface:#2a2558;--ink:#eeedfe;--muted:#b9b4e6;--line:#8079c4;--soft:#453e82;--accent:#afa9ec;--on:#1f1b42;--tint:#3b3573;--band:#342e66;--band-ink:#fff}
+html[data-theme=midnight]{--bg:#18191b;--surface:#2d2e31;--ink:#e8eaed;--muted:#bdc1c6;--line:#8f9298;--soft:#4a4c50;--accent:#fbbc04;--on:#202124;--tint:#3f4045;--band:#3a3b3f;--band-ink:#fff}
 /* ---------- Base ---------- */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -64,13 +71,11 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 #themebtn:hover,#thememenu summary:hover{background:var(--tint)}
 .theme svg,.tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tools svg{display:none}
-#thememenu div{position:absolute;right:0;top:calc(100% + 8px);z-index:16;width:240px;padding:8px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface)}
-#thememenu button{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer}
+#thememenu div{position:absolute;right:0;top:calc(100% + 8px);z-index:16;width:240px;max-height:calc(100dvh - 160px);overflow:auto;padding:8px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface)}
+#thememenu button{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer}
 #thememenu button:hover{background:var(--tint)}
 #thememenu button[aria-pressed=true]{background:var(--accent);color:var(--on);font-weight:700}
-.sw{width:20px;height:20px;margin-left:auto;border:1.5px solid var(--line);border-radius:6px;background:#edf2f6}
-.sw.dark{background:#0a1721}
-.sw.auto{background:linear-gradient(135deg,#edf2f6 50%,#0a1721 50%)}
+.sw{width:20px;height:20px;margin-left:auto;border:1.5px solid var(--line);border-radius:6px}
 /* The new theme sweeps in from the button */
 ::view-transition-old(root){animation:none}
 ::view-transition-new(root){animation:sweep .55s ease-out}
@@ -125,6 +130,7 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .recipe .ing,.recipe .steps{padding:clamp(20px,3vw,34px);border-radius:var(--R);background:var(--surface)}
 .portions{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .portions button{width:46px;height:46px;border:0;border-radius:var(--r);background:var(--tint);color:var(--ink);font-size:1.4rem;line-height:1;cursor:pointer}
+.portions svg{display:block;width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .portions output{min-width:7em;text-align:center;font-weight:700}
 .ing label{display:grid;grid-template-columns:22px 5.2em 1fr;gap:10px;padding:10px 0;border-bottom:1px solid var(--soft);cursor:pointer}
 .ing input{width:20px;height:20px;margin:3px 0 0}
@@ -137,7 +143,17 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .allergy{margin-top:20px;padding:16px 18px;border:2px solid var(--accent);border-radius:18px}
 .recipe .allergy h3{margin:0 0 6px}
 .allergy p:not(:nth-of-type(1)){color:var(--muted);font-size:.95rem}
-.tips{margin-top:18px;padding:18px 20px;border-radius:18px;background:var(--sun);color:var(--sun-ink);white-space:pre-line}
+.recipe .st img{width:100%;max-width:440px;height:auto;aspect-ratio:4/3;margin-top:10px;border-radius:18px}
+#steppics{padding:14px 18px;border:1.5px solid var(--line);border-radius:var(--r)}
+#steppics summary{min-height:32px;font-weight:700;cursor:pointer}
+#steppics small{color:var(--muted);font-size:.95rem}
+#steppics .warn{margin-top:10px}
+#steppics li{display:grid;gap:10px;padding:14px 0;border-top:1px solid var(--soft)}
+#steppics ul{margin-top:12px}
+#steppics li img{width:160px;height:120px;border-radius:12px}
+/* Quiet note: a hint of amber on the card colour, in every theme */
+.tips,.notice{background:color-mix(in srgb,var(--sun) 13%,var(--surface));color:var(--ink);border:1.5px solid color-mix(in srgb,var(--sun) 38%,var(--surface))}
+.tips{margin-top:18px;padding:18px 20px;border-radius:18px;white-space:pre-line}
 .src{margin-top:16px;color:var(--muted);overflow-wrap:anywhere}
 @media(min-width:860px){
   .recipe{grid-template-columns:minmax(330px,400px) 1fr}
@@ -168,7 +184,7 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .crops .orig{position:relative;cursor:crosshair}
 .crops .dot{position:absolute;width:22px;height:22px;margin:-11px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000;pointer-events:none}
 .range{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;max-width:460px;margin-top:8px}
-.warn:not(:empty){padding:12px 16px;border-radius:var(--r);background:var(--sun);color:var(--sun-ink);font-weight:600}
+.warn:not(:empty){padding:12px 16px;border-radius:var(--r);background:color-mix(in srgb,var(--sun) 24%,var(--surface));border:1.5px solid var(--sun);font-weight:600}
 .warn:not(:empty)::before{content:"Obs! "}
 .guide ul{display:grid;gap:8px;list-style:disc;padding-left:1.2em}
 .guide ol{display:grid;gap:8px;list-style:decimal;padding-left:1.5em}
@@ -181,7 +197,7 @@ dialog{border:0;border-radius:var(--R);background:var(--surface);color:var(--ink
 dialog::backdrop{background:#0009}
 dialog p{margin-bottom:18px}
 .toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;max-width:calc(100vw - 32px);background:var(--ink);color:var(--bg);padding:14px 22px;border-radius:var(--r);z-index:20}
-.notice{background:var(--sun);color:var(--sun-ink);padding:14px 18px;border-radius:var(--r);margin-bottom:18px}
+.notice{padding:14px 18px;border-radius:var(--r);margin-bottom:18px}
 
 /* ---------- Phone ---------- */
 .tabbar,#showf,#hitsbtn{display:none}
@@ -251,6 +267,14 @@ dialog p{margin-bottom:18px}
 .sheet .q{font-weight:700}
 .sheet .steps li{padding:0 0 2.2mm;max-width:none;break-inside:avoid;grid-template-columns:1.9em 1fr}
 .sheet .steps li::before{font-size:1.25em;font-weight:700;line-height:1.15;font-family:inherit;color:var(--p)}
+/* Step picture beside the text, 4:3 */
+.sheet .st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5mm;padding-bottom:1mm}
+.sheet .st img{width:calc(var(--sw,40mm)*var(--k,1));height:calc(var(--sw,40mm)*var(--k,1)*.75);border-radius:3mm}
+.sheet[data-l=hog]{--sw:34mm}
+.sheet[data-l=stor]{--sw:55mm}
+.sheet[data-l=kompakt]{--sw:48mm}
+.sheet[data-l=kompakt] .st{display:block}
+.sheet[data-l=kompakt] .st img{margin-top:1.5mm}
 .sheet .tips{background:none;color:#000;padding:2.5mm 4mm;border:.4mm solid var(--p);border-radius:3mm;margin-top:3mm;max-width:none;break-inside:avoid}
 .sheet .allergy{margin-top:3mm;padding:2.5mm 3mm;border:.4mm solid var(--p);border-radius:3mm;break-inside:avoid}
 .sheet .allergy h3{margin:0}
@@ -292,6 +316,7 @@ dialog p{margin-bottom:18px}
   header,.tabbar,.pbar,.pinfo,.cut,.toast,.notice,.foot{display:none!important}
   main,.wrap{padding:0!important;margin:0!important;max-width:none!important}
   .desk{overflow:visible;height:auto!important}
+  .push{margin-top:0!important}
   .sheet{zoom:1!important;width:175mm;min-height:0!important;padding:0;margin:0;box-shadow:none;print-color-adjust:exact;-webkit-print-color-adjust:exact}
 }
 </style></head>
@@ -378,7 +403,7 @@ function upgradeTags(r) {
 }
 
 /* ---------- Allergens ---------- */
-// The 14 allergens in EU regulation 1169/2011, plus sunflower seeds. Matching errs on the side of warning, and never claims "free from".
+// The EU allergen list (regulation 1169/2011) without sulphites, plus sunflower seeds and pea protein, as chosen by the user. Matching errs on the side of warning, and never claims "free from".
 const ALLERGENS = {
   'Gluten': /(?<!bo)vete|(?<!\p{L})(råg|korn(?!ichon)|havre|dinkel|kamut|spelt|durum)|mjöl(?!k|ig)(?<!(potatis|majs|ris|mandel|bovete|kikärts|kokos|bönm)\p{L}*)|bröd|panko|baguette|(?<!\p{L})(pasta|penne|spagh?etti|tagliatelle|lasagne|makaron|fusilli|rigatoni|gnocchi|linguine|farfalle|orzo|risoni|ravioli|tortellini|couscous|cous cous|bulgur|mannagryn|seitan|kex|digestive|krutong|müsli|granola|smördeg|filodeg|pajdeg|pizzadeg|maltextrakt|öl(?!\p{L})|sojasås|soja(?!\p{L}))|(?<!(ris|glas)\p{L}*)nudlar|(?<!majs)tortilla|digestivekex/iu,
   'Kräftdjur': /(?<!\p{L})(\p{L}*räk(?!n)|hummer|krabb|kräft|\p{L}*kräft|scampi|langust|krill|skaldjur)/iu,
@@ -389,7 +414,7 @@ const ALLERGENS = {
   'Mjölk': /mjölk|grädd(?!a)|gräddfil|smör(?!gås)|(?<!(?<!\p{L})[rk])ost(?!\p{L})|(?<!\p{L})ost(ar|en|skivor)(?!\p{L})|parmesan|mozzarella|(?<!\p{L})feta|halloumi|cheddar|(?<!\p{L})brie(?!\p{L})|ricotta|mascarpone|philadelphia|gruyère|pecorino|gorgonzola|burrata|manchego|grana padano|yogh?urt|kvarg|keso|kesella|cr[eèé]me fra[iî]che|smetana|ghee|vassle|vaniljglass|bearnaise|béarnaise|hollandaise|bechamel/iu,
   'Nötter': /mandel(?!potatis)|hasselnöt|valnöt|cashew|pekan|paranöt|pistage|pistasch|macadamia|(?<!(jord|kokos|muskot)\p{L}*)nötter|marsipan|nougat|nutella|pesto|frangipane/iu,
   'Selleri': /selleri/iu, 'Senap': /senap/iu, 'Sesamfrön': /sesam|tahini|hummus|halva(?!\p{L})/iu,
-  'Svaveldioxid och sulfit': /(?<!\p{L})(\p{L}*vin(?!\p{L})|\p{L}*vinäger|vin(s|ä)|sherry|madeira|marsala|cider|champagne|prosecco|balsamico|russin|torkade? (aprikos|frukt|fikon))/iu,
+  'Ärtprotein': /(?<!\p{L})(socker|bond|märg)?ärt(?!ig)/iu, // peas too, not chickpeas
   'Lupin': /lupin/iu,
   'Solrosfrön': /solros|frömix|fröbland/iu, // includes sunflower oil, better to warn once too often
   'Blötdjur': /mussl|ostron(?!skivling)|bläckfisk|calamar|vongole|(?<!\p{L})snig(el|lar)|skaldjur/iu,
@@ -397,7 +422,7 @@ const ALLERGENS = {
 const ALLERGEN_NAMES = Object.keys(ALLERGENS).sort(new Intl.Collator('sv').compare);
 const AVOID = 'Undvik allergen'; // name of the allergen filter list
 // Composite products whose allergens depend on the brand
-const CHECK = /(?<!\p{L})\p{L}*(korv|köttbull|bacon|skinka|buljong|fond|pesto|choklad|margarin|kryddmix|tacokrydd|currypasta|dressing|majonnäs|senap|bearnaise|chips|kex|glass|sås|deg|bröd|müsli|granola|frömix|fröbland)\p{L}*/giu;
+const CHECK = /(?<!\p{L})\p{L}*(korv|köttbull|bacon|skinka|buljong|fond|pesto|choklad|margarin|kryddmix|tacokrydd|currypasta|dressing|majonnäs|senap|bearnaise|chips|kex|glass|sås|deg|bröd|müsli|granola|frömix|fröbland|vego|vegetarisk|vegansk|växtbaserad|proteinpulver|proteinbar)\p{L}*/giu;
 const PLANT = /\p{L}*(kokos|mandel|havre|soja|ris|cashew|jordnöts|nöt|kakao)(mjölk|grädde|smör|yoghurt)\p{L}*/giu;
 function autoAllergens(r) {
   const found = new Set();
@@ -415,6 +440,43 @@ function allergyHtml(r) {
   if (!String(r.ingredients || '').trim()) return '';
   const a = allergensOf(r), check = checkWords(r);
   return `<div class="allergy"><h3>Allergener</h3><p>${a.length ? `Innehåller <strong>${a.join(', ').toLocaleLowerCase('sv')}</strong>.` : 'Inga hittades i ingredienslistan, men receptet kan ändå innehålla allergener.'}</p>${check.length ? `<p>Kan innehålla fler: ${check.map(esc).join(', ')}.</p>` : ''}<p>Tolkat ur texten. Läs alltid förpackningen.</p></div>`;
+}
+
+/* ---------- Step pictures ---------- */
+// recipe.stepPics has one entry per step: a picture id or null. The pictures are stored as "<recipe id>.<picture id>".
+const isStep = s => !!s.trim() && !s.trim().endsWith(':'); // same rule as groups()
+const picIds = r => (Array.isArray(r.stepPics) ? r.stepPics : []).filter(Boolean);
+async function loadPics(r) {
+  const out = {};
+  for (const p of picIds(r)) { const data = await getPhoto(`${r.id}.${p}`); if (data) out[p] = data; }
+  return out;
+}
+// Copy only pictures that exist and look like images; ids that lack a picture become null
+function cleanPics(ids, get) {
+  const pics = {}, list = (Array.isArray(ids) ? ids : []).map(p => { const data = typeof p === 'string' && /^s\w+$/.test(p) && imgUrl(get(p)); if (data) pics[p] = data; return data ? p : null; });
+  return {pics, list};
+}
+// How much of the shorter line the two lines share at the start and end
+function likeness(a, b) {
+  const n = Math.min(a.length, b.length); let i = 0, j = 0;
+  while (i < n && a[i] === b[i]) i++;
+  while (j < n - i && a.at(-1 - j) === b.at(-1 - j)) j++;
+  return n < 3 ? 0 : (i + j) / n;
+}
+// Match edited lines with the old ones so that a picture follows its step. Returns lines plus pictures left without a line.
+function alignLines(old, orphans, texts) {
+  const pool = [...old, ...orphans], out = texts.map(() => null), free = new Set(pool);
+  const take = (i, l) => { free.delete(l); l.text = texts[i]; out[i] = l; };
+  texts.forEach((t, i) => { if (old[i]?.text === t) take(i, old[i]); });
+  texts.forEach((t, i) => { const l = out[i] ? null : pool.find(x => free.has(x) && x.text === t); if (l) take(i, l); });
+  texts.forEach((t, i) => {
+    if (out[i]) return;
+    if (texts.length === old.length && free.has(old[i])) return take(i, old[i]); // plain typing in one line
+    let best = null, score = .5;
+    for (const l of free) if (l.pic) { const s = likeness(l.text, t); if (s >= score && s > (best ? score : 0)) { best = l; score = s; } }
+    if (best) take(i, best); else out[i] = {text: t, pic: null};
+  });
+  return {lines: out, orphans: [...free].filter(l => l.pic)};
 }
 
 /* ---------- Automatic backup to a private GitHub repository ---------- */
@@ -479,11 +541,14 @@ async function backup() {
             const there = await (await gh('/contents/' + path, {raw: true})).json().catch(() => null);
             if (there?.updated > r.updated) { mark(r); continue; }
           }
-          const photo = await getPhoto(r.id), {thumb, ...text} = r;
-          text.foto = photo ? `foto/${r.id}.${EXT[photo.match(/^data:([^;,]+)/)?.[1]] || 'jpg'}` : null;
+          const photo = await getPhoto(r.id), pics = await loadPics(r), {thumb, ...text} = r,
+            ext = d => EXT[d.match(/^data:([^;,]+)/)?.[1]] || 'jpg';
+          text.foto = photo ? `foto/${r.id}.${ext(photo)}` : null;
+          text.stegfoton = {};
           if (photo) await ghPut(text.foto, photoBytes(photo), photos.get(text.foto), `Foto: ${r.title}`); // photo first, so the text never points at nothing
+          for (const p in pics) { const file = text.stegfoton[p] = `foto/${r.id}.${p}.${ext(pics[p])}`; await ghPut(file, photoBytes(pics[p]), photos.get(file), `Stegbild: ${r.title}`); }
           await ghPut(path, utf8(JSON.stringify(text, null, 1)), texts.get(path), `Recept: ${r.title}`);
-          for (const p of old(r.id)) if (p !== text.foto) await ghDelete(p, photos.get(p), `Tar bort gammalt foto: ${r.title}`);
+          for (const p of old(r.id)) if (p !== text.foto && !Object.values(text.stegfoton).includes(p)) await ghDelete(p, photos.get(p), `Tar bort gammalt foto: ${r.title}`);
           mark(r);
         }
         for (const id of gone) { // only recipes deleted here are deleted there; git history keeps them
@@ -511,17 +576,21 @@ function forget(id) { // remember a deletion until the backup has done it too
   delete s.done[id]; s.gone.push(id); saveState(s); backup();
 }
 
+async function ghPhoto(path) { // null for a missing file or an unexpected path
+  const f = typeof path === 'string' && /^foto\/[\w-]+(\.s\w+)?\.(jpg|png|webp|svg)$/.test(path) && await gh('/contents/' + path, {raw: true});
+  return f ? `data:${mimeOf(path)};base64,` + toB64(new Uint8Array(await f.arrayBuffer())) : null;
+}
 async function restore() {
   let n = 0;
   for (const path of (await ghList('recept')).keys()) {
     const x = await (await gh('/contents/' + path, {raw: true})).json().catch(() => null), r = cleanRecipe(x);
     if (!r) continue;
-    let photo = null;
-    if (typeof x.foto === 'string' && /^foto\/[\w-]+\.(jpg|png|webp|svg)$/.test(x.foto)) {
-      const f = await gh('/contents/' + x.foto, {raw: true});
-      if (f) { photo = `data:${mimeOf(x.foto)};base64,` + toB64(new Uint8Array(await f.arrayBuffer())); r.thumb = x.foto.endsWith('svg') ? photo : resize(await loadImg(photo), 900, .8).data; }
-    }
-    await store(r, photo); mark(r); n++;
+    const photo = await ghPhoto(x.foto), found = {};
+    if (photo) r.thumb = x.foto.endsWith('svg') ? photo : resize(await loadImg(photo), 900, .8).data;
+    for (const p of picIds(x)) found[p] = await ghPhoto(x.stegfoton?.[p]);
+    const {pics, list} = cleanPics(x.stepPics, p => found[p]);
+    r.stepPics = list;
+    await store(r, photo, pics); mark(r); n++;
   }
   return n;
 }
@@ -652,23 +721,29 @@ const openDb = () => new Promise((ok, fail) => {
 });
 const req = r => new Promise((ok, fail) => { r.onsuccess = () => ok(r.result); r.onerror = () => fail(r.error); });
 
-// Recipe and photo are written in one transaction so they never get out of step
-async function store(r, photo) {
+// Recipe and photos are written in one transaction so they never get out of step.
+// photo: undefined keeps the saved one, null deletes it. pics: new step pictures by id; those no longer in r.stepPics are deleted.
+const picRange = id => IDBKeyRange.bound(id + '.', id + '.\uffff');
+async function store(r, photo, pics = {}) {
+  const key = p => `${r.id}.${p}`, keep = picIds(r).map(key);
   if (db) await new Promise((ok, fail) => {
     const t = db.transaction(['recipes', 'photos'], 'readwrite');
     t.objectStore('recipes').put(r);
     if (photo === null) t.objectStore('photos').delete(r.id);
     else if (photo) t.objectStore('photos').put(photo, r.id);
+    for (const p in pics) t.objectStore('photos').put(pics[p], key(p));
+    t.objectStore('photos').getAllKeys(picRange(r.id)).onsuccess = e => e.target.result.forEach(k => { if (!keep.includes(k)) t.objectStore('photos').delete(k); });
     t.oncomplete = ok; t.onerror = t.onabort = () => fail(t.error);
   });
   else if (photo === null) photoCache.delete(r.id);
   else if (photo) photoCache.set(r.id, photo);
+  if (!db) for (const p in pics) photoCache.set(key(p), pics[p]);
   recipes.set(r.id, r);
 }
 async function remove(id) {
   if (db) await new Promise((ok, fail) => {
     const t = db.transaction(['recipes', 'photos'], 'readwrite');
-    t.objectStore('recipes').delete(id); t.objectStore('photos').delete(id);
+    t.objectStore('recipes').delete(id); t.objectStore('photos').delete(id); t.objectStore('photos').delete(picRange(id));
     t.oncomplete = ok; t.onerror = t.onabort = () => fail(t.error);
   });
   photoCache.delete(id); recipes.delete(id);
@@ -723,6 +798,7 @@ const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/><
 const ICONS = {
   print: icon('M7 8V3h10v5M7 17H4V8h16v9h-3M7 13h10v8H7z'),
   edit: icon('M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500'),
+  reset: icon('M4 4v5h5M4.600 9A8 8 0 1 1 4 13'),
   del: icon('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'),
 };
 function toast(msg) {
@@ -812,7 +888,7 @@ function viewList() {
 /* ---------- Backup ---------- */
 async function exportAll() {
   const out = [];
-  for (const r of recipes.values()) out.push({...r, photo: await getPhoto(r.id) || null});
+  for (const r of recipes.values()) out.push({...r, photo: await getPhoto(r.id) || null, stepPhotos: await loadPics(r)});
   const url = URL.createObjectURL(new Blob([JSON.stringify({app: 'mina-recept', v: 1, recipes: out})], {type: 'application/json'}));
   const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
   Object.assign(document.createElement('a'), {href: url, download: `recept-${day}.json`}).click();
@@ -836,7 +912,7 @@ async function importFile(file) {
   try { data = JSON.parse(await file.text()); } catch {}
   if (data?.app !== 'mina-recept' || !Array.isArray(data.recipes)) return toast('Filen är inte en säkerhetskopia från Mina recept.');
   let n = 0;
-  try { for (const x of data.recipes) { const r = cleanRecipe(x); if (r) { await store(r, imgUrl(x.photo)); n++; } } }
+  try { for (const x of data.recipes) { const r = cleanRecipe(x); if (r) { const {pics, list} = cleanPics(x.stepPics, p => x.stepPhotos?.[p]); r.stepPics = list; await store(r, imgUrl(x.photo), pics); n++; } } }
   catch { toast(`Lagringen är full. ${n} recept lästes in.`); return viewList(); }
   viewList(); toast(n ? `${n} recept lästes in.` : 'Allt i säkerhetskopian fanns redan här.'); backup();
 }
@@ -846,28 +922,30 @@ const chosen = {}; // portions picked per recipe, reused by the print view
 const portionsOf = r => chosen[r.id] || +r.portions || 0;
 const factor = r => +r.portions ? portionsOf(r) / r.portions : 1;
 const ingHtml = (r, item) => groups(r.ingredients).map(g => (g.h ? `<h3>${esc(g.h)}</h3>` : '') + `<ul>${g.items.map(l => { const [q, t] = ingredient(l, factor(r)); return item(esc(q), esc(t)); }).join('')}</ul>`).join('');
-function stepsHtml(r) {
-  let n = 1;
-  return groups(r.steps).map(g => { const s = `${g.h ? `<h3>${esc(g.h)}</h3>` : ''}<ol style="--n:${n}">${g.items.map(t => `<li>${esc(t)}</li>`).join('')}</ol>`; n += g.items.length; return s; }).join('');
+function stepsHtml(r, pics = {}) {
+  let n = 0;
+  const item = t => { const src = pics[r.stepPics?.[n++]]; return `<li><div class="${src ? 'st' : ''}"><span>${esc(t)}</span>${src ? `<img src="${esc(src)}" alt="Bild till steg ${n}">` : ''}</div></li>`; };
+  return groups(r.steps).map(g => `${g.h ? `<h3>${esc(g.h)}</h3>` : ''}<ol style="--n:${n + 1}">${g.items.map(item).join('')}</ol>`).join('');
 }
 const tipsHtml = r => (r.tips ? `<p class="tips">${esc(r.tips)}</p>` : '');
 const srcHtml = r => r.source ? `<p class="src">Källa: ${/^https?:\/\//.test(r.source) ? `<a href="${esc(r.source)}" target="_blank" rel="noopener noreferrer">${esc(r.source)}</a>` : esc(r.source)}</p>` : '';
 
 async function viewRecipe(r) {
-  const photo = await getPhoto(r.id);
+  const photo = await getPhoto(r.id), pics = await loadPics(r);
   app.innerHTML = `<article class="recipe${photo ? '' : ' bare'}">
   <div class="photo">${photo ? `<img src="${esc(photo)}" alt="${esc(r.title)}" style="${pos(r)}">` : ''}</div>
   <div class="head"><h1>${esc(r.title)}</h1>${r.lead ? `<p class="lead">${esc(r.lead)}</p>` : ''}${metaHtml(r)}
   <div class="tags">${tagsOf(r).map(t => `<button type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
   <div class="actions tools"><a class="btn main" href="#/r/${r.id}/skriv-ut">${ICONS.print}Skriv ut</a><a class="btn" href="#/r/${r.id}/redigera">${ICONS.edit}Redigera</a><button class="btn" id="del">${ICONS.del}Ta bort</button></div></div>
-  <section class="ing"><h2>Ingredienser</h2>${+r.portions ? `<div class="portions"><button type="button" data-d="-1" aria-label="Färre portioner">−</button><output></output><button type="button" data-d="1" aria-label="Fler portioner">+</button></div>` : ''}<div id="ing"></div>${allergyHtml(r)}</section>
-  <section class="steps"><h2>Gör så här</h2>${stepsHtml(r)}${tipsHtml(r)}${srcHtml(r)}</section></article>`;
+  <section class="ing"><h2>Ingredienser</h2>${+r.portions ? `<div class="portions"><button type="button" data-d="-1" aria-label="Färre portioner">−</button><output></output><button type="button" data-d="1" aria-label="Fler portioner">+</button><button type="button" id="resetp" aria-label="Återställ till ${+r.portions} portioner" title="Återställ till ${+r.portions} portioner">${ICONS.reset}</button></div>` : ''}<div id="ing"></div>${allergyHtml(r)}</section>
+  <section class="steps"><h2>Gör så här</h2>${stepsHtml(r, pics)}${tipsHtml(r)}${srcHtml(r)}</section></article>`;
   const upd = () => {
     $('#ing').innerHTML = ingHtml(r, (q, t) => `<li><label><input type="checkbox"><span class="q">${q}</span><span>${t}</span></label></li>`);
-    if ($('.portions')) $('.portions output').textContent = `${portionsOf(r)} portioner`;
+    if ($('.portions')) { $('.portions output').textContent = `${portionsOf(r)} portioner`; $('#resetp').hidden = portionsOf(r) === +r.portions; }
   };
   upd();
-  $$('.portions button').forEach(b => b.onclick = () => { chosen[r.id] = Math.max(1, portionsOf(r) + +b.dataset.d); upd(); });
+  if ($('#resetp')) $('#resetp').onclick = () => { delete chosen[r.id]; upd(); $('.portions [data-d="1"]').focus(); }; // the button hides itself, so move focus
+  $$('.portions [data-d]').forEach(b => b.onclick = () => { chosen[r.id] = Math.max(1, portionsOf(r) + +b.dataset.d); upd(); });
   $('.tags').onclick = e => { const t = e.target.dataset.t; if (t) { query = ''; filter = {[groupOf(t)]: [t]}; avoid = []; location.hash = '#/'; } };
   $('#del').onclick = async () => {
     if (!await ask(`Ta bort ”${r.title}”? Det går inte att ångra.`, 'Ta bort')) return;
@@ -884,21 +962,23 @@ const LAYOUTS = {
   stor: {name: 'Stor text', fs: [16, 15, 14, 13]},
 };
 const MM = 96 / 25.4, PAGE = 267; // printable height in mm
-function sheetHtml(r, l, photo) {
+function sheetHtml(r, l, photo, pics) {
   const pic = photo && LAYOUTS[l].w ? `<div class="photo"><img src="${esc(photo)}" alt="" style="${pos(r)}"></div>` : '';
   const head = `<div class="head"><h1>${esc(r.title)}</h1>${r.lead ? `<p class="lead">${esc(r.lead)}</p>` : ''}${metaHtml(r, portionsOf(r))}</div>`;
   const cols = l === 'kompakt' || l === 'stor';
   const ing = `<section class="ing"><h2>Ingredienser</h2><div class="${cols ? 'cols' : ''}">${ingHtml(r, (q, t) => `<li><span class="q">${q}</span><span>${t}</span></li>`)}</div>${allergyHtml(r)}</section>`;
-  const steps = `<section class="steps"><h2>Gör så här</h2><div class="${l === 'kompakt' ? 'cols' : ''}">${stepsHtml(r)}</div>${tipsHtml(r)}${srcHtml(r)}</section>`;
+  const steps = `<section class="steps"><h2>Gör så här</h2><div class="${l === 'kompakt' ? 'cols' : ''}">${stepsHtml(r, pics)}</div>${tipsHtml(r)}${srcHtml(r)}</section>`;
   if (l === 'bred') return `${pic}${head}<div class="body">${ing}${steps}</div>`;
   if (l === 'hog') return `<div class="body"><div>${pic}${ing}</div><div>${head}${steps}</div></div>`;
   if (l === 'kompakt') return `<div class="top3${pic ? '' : ' np'}">${head}${pic}</div>${ing}${steps}`;
   return head + ing + steps;
 }
 async function viewPrint(r) {
-  const photo = await getPhoto(r.id);
+  const photo = await getPhoto(r.id), pics = await loadPics(r), hasPics = Object.keys(pics).length > 0;
+  let showPics = getSet('printPics') !== '0';
   let l = LAYOUTS[getSet('layout')] ? getSet('layout') : 'bred';
   app.innerHTML = `<h1 class="vh">Skriv ut ${esc(r.title)}</h1><div class="pbar"><fieldset><legend>Layout</legend>${Object.entries(LAYOUTS).map(([k, v]) => `<label><input type="radio" name="l" value="${k}"${k === l ? ' checked' : ''}><span>${v.name}</span></label>`).join('')}</fieldset>
+  ${hasPics ? `<fieldset><legend>Innehåll</legend><label><input type="checkbox" id="pp"${showPics ? ' checked' : ''}><span>Stegbilder</span></label></fieldset>` : ''}
   <div class="actions"><button class="btn main" id="go">Skriv ut</button><a class="btn" href="#/r/${r.id}">Till receptet</a></div></div>
   <p class="pinfo" role="status"></p><div class="desk"><div class="sheet"></div></div>`;
   const sheet = $('.sheet'), desk = $('.desk');
@@ -906,19 +986,33 @@ async function viewPrint(r) {
     sheet.style.zoom = Math.min(1, desk.clientWidth / (210 * MM));
   };
   const draw = async () => {
-    sheet.dataset.l = l; sheet.innerHTML = sheetHtml(r, l, photo); sheet.style.zoom = 1; sheet.style.minHeight = 0;
+    sheet.dataset.l = l; sheet.innerHTML = sheetHtml(r, l, photo, showPics ? pics : {}); sheet.style.zoom = 1; sheet.style.minHeight = 0;
     await document.fonts.ready;
     let h;
-    const fit = fs => { sheet.style.setProperty('--fs', fs); return (h = sheet.offsetHeight / MM - 30) <= PAGE - 1; };
-    if (!LAYOUTS[l].fs.some(fit)) fit(LAYOUTS[l].fs.at(-2)); // two pages anyway, so keep the text readable
+    const fit = (fs, k = 1) => { sheet.style.setProperty('--fs', fs); sheet.style.setProperty('--k', k); return (h = sheet.offsetHeight / MM - 30) <= PAGE - 1; };
+    // Smaller text first, then smaller step pictures
+    const sizes = LAYOUTS[l].fs, scales = hasPics && showPics ? [1, .85, .7] : [1];
+    if (!scales.some(k => sizes.some(fs => fit(fs, k)))) fit(sizes.at(-2)); // two pages anyway, so keep the text readable
+    // Steps never split across pages, so show the same gap in the preview; the browser does it by itself in print
+    if (h > PAGE - 1 && l !== 'kompakt') {
+      const top = sheet.getBoundingClientRect().top + 15 * MM;
+      for (const el of $$('.steps li, .steps .tips', sheet)) {
+        const b = el.getBoundingClientRect(), y = (b.top - top) / MM, end = (Math.floor(y / PAGE) + 1) * PAGE;
+        if (y + b.height / MM > end) { el.classList.add('push'); el.style.marginTop = `calc(${end - y}mm + ${getComputedStyle(el).marginTop})`; }
+      }
+      h = sheet.offsetHeight / MM - 30;
+    }
     const pages = Math.ceil((h - 1) / PAGE);
     sheet.style.minHeight = pages * PAGE + 30 + 'mm';
     for (let i = 1; i < pages; i++) sheet.insertAdjacentHTML('beforeend', `<div class="cut" style="top:${15 + i * PAGE}mm">Ungefärlig sidbrytning</div>`);
     $('.pinfo').textContent = (pages > 1 ? `Blir ${pages} sidor.` : 'Får plats på en sida.') + (LAYOUTS[l].w && !photo ? ' Receptet saknar foto.' : '') + ' Stäng av ”Sidhuvud och sidfot” i utskriftsrutan.';
     zoom();
   };
-  $('.pbar').onchange = e => { l = e.target.value; putSet('layout', l); draw(); };
-  $('#go').onclick = async () => { await $('.sheet img')?.decode().catch(() => {}); window.print(); };
+  $('.pbar').onchange = e => {
+    if (e.target.id === 'pp') { showPics = e.target.checked; putSet('printPics', showPics ? '1' : '0'); } else { l = e.target.value; putSet('layout', l); }
+    draw();
+  };
+  $('#go').onclick = async () => { await Promise.all($$('.sheet img').map(i => i.decode().catch(() => {}))); window.print(); };
   onresize = () => sheet.isConnected && zoom();
   await draw();
 }
@@ -947,6 +1041,8 @@ async function viewEdit(r) {
   <label class="field"><span>Tid i minuter</span><input name="time" type="number" min="0" max="10000" value="${esc(r.time || '')}"></label></div>
   <label class="field"><span>Ingredienser</span><textarea name="ingredients" rows="9" placeholder="Sås:&#10;200 g smör&#10;3 äggulor">${esc(r.ingredients)}</textarea><small>En per rad, med mängden först. Avsluta raden med kolon för att göra en rubrik.</small></label>
   <label class="field"><span>Gör så här</span><textarea name="steps" rows="9">${esc(r.steps)}</textarea><small>Ett steg per rad. De numreras automatiskt. Kolon sist på raden ger en rubrik.</small></label>
+  <details id="steppics"><summary></summary><small>En bild per steg, liggande 4:3. Bilden följer med sitt steg om du flyttar eller ändrar raden.</small><p class="warn" id="stepmsg" role="status"></p><ul></ul>
+  <input class="vh" type="file" id="stepcam" accept="image/*" capture="environment" tabindex="-1" aria-label="Ta bild till steg"><input class="vh" type="file" id="stepfile" accept="image/*" tabindex="-1" aria-label="Välj bild till steg"></details>
   <label class="field"><span>Tips</span><textarea name="tips" rows="2">${esc(r.tips)}</textarea></label>
   <label class="field"><span>Källa</span><input name="source" value="${esc(r.source)}" placeholder="Mormor, en bok eller en länk"></label>
   <div class="field"><span>Taggar</span><small>Föreslås automatiskt medan du skriver. Klicka på en tagg för att lägga till eller ta bort den.</small>
@@ -958,11 +1054,45 @@ async function viewEdit(r) {
   <div class="actions"><button class="btn main">Spara recept</button><a class="btn" href="${isNew ? '#/' : '#/r/' + r.id}">Avbryt</a></div></form>`;
   const form = $('form.panel');
   // Android may close the app while the camera is open, so the text is kept as a draft
-  const touch = () => { dirty = true; putSet('draft', JSON.stringify({hash: location.hash, v: Object.fromEntries([...new FormData(form)].filter(([k]) => k)), own, off, algAdd, algOff})); };
+  const touch = () => { dirty = true; putSet('draft', JSON.stringify({hash: location.hash, v: Object.fromEntries([...new FormData(form)].filter(([k]) => k)), own, off, algAdd, algOff, pics: lines.map(l => l.pic && !l.pic.fresh ? l.pic.id : null)})); };
   let draft = null;
   try { draft = JSON.parse(getSet('draft')); } catch {}
   if (draft?.hash !== location.hash) draft = null;
   if (draft) for (const k in draft.v) if (form.elements[k]) form.elements[k].value = draft.v[k];
+  // Step pictures: each line of the text keeps its own picture
+  const saved = await loadPics(r), rows = t => t.replace(/\r/g, '').split('\n');
+  let lines, orphans = [], target = null;
+  {
+    let n = 0;
+    lines = rows(form.elements.steps.value).map((text, i) => { const id = draft ? draft.pics?.[i] : isStep(text) ? r.stepPics?.[n++] : null; return {text, pic: saved[id] ? {id, data: saved[id]} : null}; });
+  }
+  const drawSteps = () => {
+    let n = 0;
+    const lost = [...orphans, ...lines.filter(l => l.pic && !isStep(l.text))].length, count = lines.filter(l => l.pic && isStep(l.text)).length;
+    $('#steppics summary').textContent = `Bilder till stegen${count ? ` (${count})` : ''}`;
+    $('#stepmsg').textContent = lost ? `${lost} ${lost > 1 ? 'bilder' : 'bild'} hör inte längre till något steg och tas bort när du sparar.` : '';
+    $('#steppics ul').innerHTML = lines.map((l, i) => {
+      if (!isStep(l.text)) return '';
+      const b = (act, t, cls = '') => `<button type="button" class="btn ${cls}" data-act="${act}" data-i="${i}" aria-label="${t}, steg ${n}">${t}</button>`;
+      n++;
+      return `<li><span>${n}. ${esc(l.text.trim())}</span>${l.pic ? `<img src="${esc(l.pic.data)}" alt="Bild till steg ${n}">` : ''}<div class="actions">${b('cam', l.pic ? 'Ta ny bild' : 'Ta bild', 'cam')}${b('file', l.pic ? 'Byt bild' : 'Välj bild')}${l.pic ? b('del', 'Ta bort') : ''}</div></li>`;
+    }).join('') || '<li>Skriv stegen först, så kan du lägga till bilder här.</li>';
+  };
+  $('#steppics ul').onclick = e => {
+    const {act, i} = e.target.dataset; if (!act) return;
+    target = lines[i];
+    if (act === 'cam') $('#stepcam').click(); else if (act === 'file') $('#stepfile').click();
+    else { target.pic = null; touch(); drawSteps(); $(`#steppics [data-act=file][data-i="${i}"]`).focus(); }
+  };
+  $('#stepcam').onchange = $('#stepfile').onchange = async e => {
+    const f = e.target.files[0], line = target; if (!f || !line) return;
+    const url = URL.createObjectURL(f);
+    let failed = false;
+    try { line.pic = {id: 's' + newId(), data: resize(await loadImg(url), 1200, .82).data, fresh: true}; touch(); } catch { failed = true; }
+    URL.revokeObjectURL(url); e.target.value = ''; drawSteps();
+    if (failed) $('#stepmsg').textContent = 'Bilden gick inte att läsa. Spara den som JPG och försök igen.';
+  };
+  drawSteps(); $('#steppics').open = lines.some(l => l.pic);
   const place = () => {
     $$('#crop img').forEach(i => i.style.objectPosition = `${d.fx}% ${d.fy}%`);
     Object.assign($('.dot').style, {left: d.fx + '%', top: d.fy + '%'});
@@ -1020,7 +1150,10 @@ async function viewEdit(r) {
     touch(); drawAlg(); $$('#alg button').find(b => b.dataset.a === a).focus();
   };
   drawAlg();
-  form.oninput = e => { touch(); if (e.target.name) { drawTags(); drawAlg(); } };
+  form.oninput = e => {
+    if (e.target.name === 'steps') { ({lines, orphans} = alignLines(lines, orphans, rows(e.target.value))); drawSteps(); }
+    touch(); if (e.target.name) { drawTags(); drawAlg(); }
+  };
   $('#file').onchange = $('#camera').onchange = async e => {
     const f = e.target.files[0]; if (!f) return;
     const url = URL.createObjectURL(f);
@@ -1033,7 +1166,7 @@ async function viewEdit(r) {
     URL.revokeObjectURL(url); e.target.value = '';
   };
   $('#nophoto').onclick = () => { photo = change = null; d = {fx: 50, fy: 50, pw: 0, ph: 0, thumb: null}; touch(); crop(); };
-  if (draft) { dirty = true; toast('Ditt osparade recept är återställt. Lägg till fotot igen om det saknas.'); }
+  if (draft) { dirty = true; toast('Ditt osparade recept är återställt. Lägg till nya bilder igen om de saknas.'); }
   form.onsubmit = async e => {
     e.preventDefault();
     const v = Object.fromEntries([...new FormData(form)].filter(([k]) => k));
@@ -1042,7 +1175,8 @@ async function viewEdit(r) {
     v.tags = mergeTags(v, own, off).join(', '); v.noTags = off.join(', ');
     // forget a switched-off allergen once it is gone from the text, so it warns again if it returns
     v.algAdd = algAdd.join(', '); v.algOff = algOff.filter(a => autoAllergens(v).includes(a)).join(', ');
-    try { await store({...r, ...v, ...d, portions: +v.portions, time: +v.time, updated: Date.now()}, change); }
+    const steps = lines.filter(l => isStep(l.text)), pics = Object.fromEntries(steps.filter(l => l.pic?.fresh).map(l => [l.pic.id, l.pic.data]));
+    try { await store({...r, ...v, ...d, stepPics: steps.map(l => l.pic?.id || null), portions: +v.portions, time: +v.time, updated: Date.now()}, change, pics); }
     catch { return toast('Receptet kunde inte sparas. Lagringen kan vara full – spara en säkerhetskopia.'); }
     dirty = false; delSet('draft'); delete chosen[r.id]; location.hash = '#/r/' + r.id; toast('Receptet är sparat.'); backup();
   };
@@ -1067,30 +1201,43 @@ function viewGuide() {
   <p>Ett 4:3-foto på minst <strong>2 400 × 1 800 px</strong> täcker alla formaten. En vanlig mobilbild på 12 megapixel (4 000 × 3 000) räcker gott. Sidan krymper fotot till 2 400 px när du sparar.</p>
   <h2>I mobilen</h2><ul><li>Håll mobilen liggande och välj 4:3, inte 16:9.</li><li>Slå på rutnätet i kamerans inställningar.</li><li>Ta ett steg bakåt och zooma till 2x. Då blir tallriken rund och inte utdragen.</li><li>Fota soppa, sås och pizza rakt uppifrån. Fota gratäng, burgare och bakverk i cirka 45 graders vinkel.</li></ul>
   <h2>Ljus och underlag för vitt papper</h2><ul><li>Fota vid ett fönster med ljuset från sidan. Släck taklampan och använd inte blixt.</li><li>Välj ett underlag med färg: trä, sten eller tyg. En vit duk flyter ihop med pappret.</li><li>Gör fotot lite ljusare än du tycker behövs på skärmen. Utskrifter blir ofta mörkare.</li><li>Skriv inte text i fotot. Den kan beskäras bort.</li></ul>
+  <h2>Bilder till stegen</h2><p>Fota liggande i 4:3 och gå nära. Visa bara det som är svårt att beskriva, till exempel hur tjock såsen ska vara. Bilden skrivs ut ungefär 4 cm bred, så små detaljer syns inte. Två till fyra bilder per recept brukar räcka.</p>
   <h2>Om maten hamnar fel</h2><p>Öppna receptet, välj Redigera och klicka på det viktigaste i fotot. Du ser direkt hur beskärningen blir i varje layout.</p></div>`;
 }
 
 /* ---------- Appearance ---------- */
 const dark = matchMedia('(prefers-color-scheme:dark)');
+const HORIZON = 'M3 19h18M7 19a5 5 0 0 1 10 0M4 12l1.6 1.3M20 12l-1.6 1.3', MOON = 'M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z';
+// In the order the icon steps through: name, light or dark base, icon, page colour for the swatch. Colours live in screen.css.
 const THEMES = {
-  light: ['Ljust', icon('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400')],
-  dark: ['Mörkt', icon('M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z')],
-  auto: ['Som enheten', icon('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 3v18M12 8h7.500M12 12h9M12 16h7.500')],
+  light: ['Ljust', 'light', 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400', '#edf2f6'],
+  sunrise: ['Soluppgång', 'light', HORIZON + 'M12 9V3M9 6l3-3 3 3', '#fbe6ec'],
+  morning: ['Morgon', 'light', HORIZON + 'M12 7v3M7 8l1.300 2.200M17 8l-1.300 2.200M7 22h10', '#e0eed6'],
+  midday: ['Mitt på dagen', 'light', 'M12 6.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M12 1.500v2M12 20.500v2M1.500 12h2M20.500 12h2', '#e3f0fa'],
+  afternoon: ['Eftermiddag', 'light', 'M9 20h8a3.500 3.500 0 0 0 .5-7 5 5 0 0 0-9.500-1A4 4 0 0 0 9 20zM4.500 12.500a4 4 0 0 1 6-5.300M8 2v1.800M2 8h1.800M3.800 3.800l1.200 1.200M12.200 3.800 11 5', '#f2dfc2'],
+  sunset: ['Solnedgång', 'dark', HORIZON + 'M12 3v6M9 6l3 3 3-3', '#1f1b42'],
+  dark: ['Mörkt', 'dark', MOON, '#0a1721'],
+  midnight: ['Midnatt', 'dark', MOON + 'M17 2.500v4M15 4.500h4', '#18191b'],
 };
+const AUTO = 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 3v18M12 8h7.500M12 12h9M12 16h7.500';
+const themeNow = () => THEMES[getSet('mode')] ? getSet('mode') : dark.matches ? 'dark' : 'light'; // no saved choice follows the device
+const themeNext = () => { const k = Object.keys(THEMES); return k[(k.indexOf(themeNow()) + 1) % k.length]; };
 function applyLook() {
-  const m = THEMES[getSet('mode')] ? getSet('mode') : 'auto', now = m === 'auto' ? (dark.matches ? 'dark' : 'light') : m;
-  document.documentElement.dataset.mode = now;
-  $$('meta[name=theme-color]').forEach(t => t.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()); // status bar follows the theme
-  $('#themebtn').innerHTML = THEMES[now][1];
-  $('#themebtn').setAttribute('aria-label', now === 'dark' ? 'Byt till ljust tema' : 'Byt till mörkt tema');
-  $('#thememenu div').innerHTML = Object.entries(THEMES).map(([k, [n, i]]) => `<button type="button" data-m="${k}" aria-pressed="${k === m}">${i}<span>${n}</span><i class="sw ${k}"></i></button>`).join('');
+  const now = themeNow(), root = document.documentElement;
+  root.dataset.theme = now; root.dataset.mode = THEMES[now][1];
+  $$('meta[name=theme-color]').forEach(t => t.content = getComputedStyle(root).getPropertyValue('--bg').trim()); // status bar follows the theme
+  $('#themebtn').innerHTML = icon(THEMES[now][2]);
+  $('#themebtn').title = `Tema: ${THEMES[now][0]}`;
+  $('#themebtn').setAttribute('aria-label', `Tema: ${THEMES[now][0]}. Byt till ${THEMES[themeNext()][0]}`);
+  const item = (k, name, path, sw) => `<button type="button" data-m="${k}" aria-pressed="${k === 'auto' ? !THEMES[getSet('mode')] : k === getSet('mode')}">${icon(path)}<span>${name}</span><i class="sw" style="background:${sw}"></i></button>`;
+  $('#thememenu div').innerHTML = Object.entries(THEMES).map(([k, [n, , p, c]]) => item(k, n, p, c)).join('') + item('auto', 'Som enheten', AUTO, 'linear-gradient(135deg,#edf2f6 50%,#0a1721 50%)');
 }
 function setMode(m) {
   const go = () => { putSet('mode', m); applyLook(); };
   if (document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(go); else go();
 }
 dark.addEventListener('change', applyLook);
-$('#themebtn').onclick = () => setMode(document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark');
+$('#themebtn').onclick = () => { const k = themeNext(); setMode(k); toast(THEMES[k][0]); };
 $('#thememenu div').onclick = e => { const b = e.target.closest('button'); if (b) { $('#thememenu').open = false; $('#thememenu summary').focus(); setMode(b.dataset.m); } };
 
 /* ---------- Routing ---------- */
