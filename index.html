@@ -61,20 +61,23 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .top>a:not(.brand,.btn){color:var(--ink);text-underline-offset:4px;padding:10px 0}
 /* Split theme button: icon switches at once, arrow opens the list */
 .theme{display:flex;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface)}
-#themebtn,#thememenu summary{display:grid;place-items:center;height:45px;color:var(--ink);cursor:pointer}
+#themebtn,.pop summary{display:grid;place-items:center;height:45px;color:var(--ink);cursor:pointer}
 #themebtn{width:48px;padding:0;border:0;border-right:1.5px solid var(--line);border-radius:12px 0 0 12px;background:none}
-#thememenu{position:relative}
-#thememenu summary{width:44px;border-radius:0 12px 12px 0;list-style:none}
-#thememenu summary::-webkit-details-marker{display:none}
+/* Header menus: theme list and main menu */
+.pop{position:relative}
+#mainmenu summary{width:48px;height:48px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface)}
+#thememenu summary{width:44px;border-radius:0 12px 12px 0}
+.pop summary{list-style:none}
+.pop summary::-webkit-details-marker{display:none}
 #thememenu summary::after{content:"";width:8px;height:8px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg}
 #thememenu[open] summary::after{margin-top:4px;rotate:225deg}
-#themebtn:hover,#thememenu summary:hover{background:var(--tint)}
-.theme svg,.tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#themebtn:hover,.pop summary:hover,#mainmenu[open] summary{background:var(--tint)}
+.theme svg,.pop svg,.tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tools svg{display:none}
-#thememenu div{position:absolute;right:0;top:calc(100% + 8px);z-index:16;width:240px;max-height:calc(100dvh - 160px);overflow:auto;padding:8px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface)}
-#thememenu button{display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer}
-#thememenu button:hover{background:var(--tint)}
-#thememenu button[aria-pressed=true]{background:var(--accent);color:var(--on);font-weight:700}
+.pop div{position:absolute;right:0;top:calc(100% + 8px);z-index:16;width:240px;max-height:calc(100dvh - 160px);overflow:auto;padding:8px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface)}
+.pop :is(button,a){display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;color:var(--ink);text-decoration:none;cursor:pointer}
+.pop :is(button,a):hover{background:var(--tint)}
+.pop :is([aria-pressed=true],[aria-current]){background:var(--accent);color:var(--on);font-weight:700}
 .sw{width:20px;height:20px;margin-left:auto;border:1.5px solid var(--line);border-radius:6px}
 /* The new theme sweeps in from the button */
 ::view-transition-old(root){animation:none}
@@ -207,7 +210,7 @@ dialog p{margin-bottom:18px}
   main{padding-bottom:32px}
   .top{padding-block:10px;flex-wrap:nowrap}
   .top>a:not(.brand){display:none}
-  .tabbar{position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1.5px solid var(--soft)}
+  .tabbar{position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:1fr 1fr;padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1.5px solid var(--soft)}
   .tabbar a{display:grid;justify-items:center;align-content:center;gap:3px;height:var(--bar);color:var(--ink);font-size:.875rem;font-weight:600;text-decoration:none}
   .tabbar a:focus-visible{outline-offset:-4px}
   .tabbar svg{width:56px;height:32px;padding:4px 0;border-radius:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -321,11 +324,12 @@ dialog p{margin-bottom:18px}
 }
 </style></head>
 <body>
-<header><div class="wrap top"><a class="brand" href="#/">Mina recept</a><a href="#/foto">Fotoguide</a><a href="#/backup">Backup</a>
-<div class="theme"><button type="button" id="themebtn"></button><details id="thememenu"><summary aria-label="Välj tema"></summary><div></div></details></div>
+<header><div class="wrap top"><a class="brand" href="#/">Mina recept</a>
+<div class="theme"><button type="button" id="themebtn"></button><details id="thememenu" class="pop"><summary aria-label="Välj tema"></summary><div></div></details></div>
+<details id="mainmenu" class="pop"><summary aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><div><a href="#/backup" data-tab="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5M7 19a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 19z"/></svg><span>Backup</span></a><a href="#/foto" data-tab="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7"/></svg><span>Fotoguide</span></a></div></details>
 <a class="btn main" href="#/ny">Nytt recept</a></div></header>
 <main class="wrap"><div id="app"></div></main>
-<nav class="tabbar" aria-label="Huvudmeny"><a href="#/" data-tab=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Recept</span></a><a href="#/ny" data-tab="ny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nytt</span></a><a href="#/foto" data-tab="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7"/></svg><span>Fotoguide</span></a><a href="#/backup" data-tab="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V8M8.500 11.500 12 8l3.500 3.500M7 19a4.500 4.500 0 0 1-.5-9 6 6 0 0 1 11.500 1.500A3.800 3.800 0 0 1 17.500 19z"/></svg><span>Backup</span></a></nav>
+<nav class="tabbar" aria-label="Huvudmeny"><a href="#/" data-tab=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0 0 4h14v-4M9 8h7"/></svg><span>Recept</span></a><a href="#/ny" data-tab="ny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nytt</span></a></nav>
 <script>
 /* ---------- Automatic tags ---------- */
 // Tags we know about, by filter group; anything else is the user's own
@@ -605,7 +609,12 @@ addEventListener('online', () => backup());
 
 function viewBackup() {
   const on = ghOn();
-  app.innerHTML = `<div class="panel guide"><h1>Automatisk backup</h1>${on ? `
+  app.innerHTML = `<div class="panel guide"><h1>Backup</h1>
+  <h2>Till fil</h2><p>Alla recept och foton sparas i en fil som du kan lägga på Drive, OneDrive eller datorn. Med filen kan du också flytta recepten till en annan enhet.</p>
+  <p id="filestatus">${fileStatus()}</p>
+  <div class="actions"><button type="button" class="btn main" id="exp">Spara till fil</button><label class="btn">Läs in från fil<input class="vh" type="file" id="imp"></label></div>
+  <p>Finns ett recept redan här behålls den nyaste versionen.</p>
+  <h2>Till GitHub, automatiskt</h2>${on ? `
   <p>Ansluten till <strong>${esc(getSet('ghRepo'))}</strong>. Varje recept du sparar skickas dit med foto.</p><p class="bstat" role="status">${statusHtml()}</p>
   <div class="actions"><button class="btn main" id="now">Säkerhetskopiera nu</button><button class="btn" id="get">Hämta från backup</button><button class="btn" id="off">Koppla från</button></div>
   <p>Hämta från backup lägger till recept som saknas här. Finns receptet redan behålls den nyaste versionen.</p>` : `
@@ -614,6 +623,8 @@ function viewBackup() {
   <form id="gh" autocomplete="off"><label class="field"><span>Repository</span><input name="repo" required value="${esc(getSet('ghRepo') || 'Pelsius/recept_backup')}" autocapitalize="none" spellcheck="false"></label>
   <label class="field"><span>Nyckel</span><input name="token" type="password" required autocomplete="off"><small>Sparas bara på den här enheten och skickas bara till GitHub.</small></label>
   <p class="warn" id="ghmsg" role="status"></p><div class="actions"><button class="btn main">Anslut</button></div></form>`}</div>`;
+  $('#exp').onclick = exportAll;
+  $('#imp').onchange = e => e.target.files[0] && importFile(e.target.files[0]);
   if (on) {
     $('#now').onclick = async () => { const s = ghState(); s.done = {}; saveState(s); await backup(); toast(getSet('ghErr') || 'Alla recept är säkerhetskopierade.'); }; // checks every recipe again
     $('#get').onclick = async e => {
@@ -841,11 +852,12 @@ function listHtml() {
     return `<li class="card"><a href="#/r/${esc(r.id)}"><div class="pic">${r.thumb ? `<img src="${esc(r.thumb)}" alt="" style="${pos(r)}">` : NOPIC}</div><div class="txt"><h2>${esc(r.title)}</h2><p>${[fmtTime(r.time), ...tagsOf(r).slice(0, 2).map(esc)].filter(Boolean).map(t => `<span>${t}</span>`).join('')}</p>${avoid.length ? avoidNote(r) : ''}</div></a></li>`;
   }).join('') + `</ul>`;
 }
-function backupText() {
+function fileStatus() {
   const last = +getSet('backup') || 0, n = [...recipes.values()].filter(r => r.updated > Math.max(last, 1)).length; // samples have updated = 1
-  const when = last ? `Senaste säkerhetskopian: ${new Date(last).toLocaleDateString('sv-SE')}.` : 'Ingen säkerhetskopia är sparad än.';
-  return `Recepten och fotona finns bara på den här enheten. ${when}${n ? ` <strong>${n} recept ${last ? 'har ändrats sedan dess' : 'saknar säkerhetskopia'}.</strong>` : ''}`;
+  const when = last ? `Senast sparad till fil: ${new Date(last).toLocaleDateString('sv-SE')}.` : 'Ingen säkerhetskopia är sparad än.';
+  return `${when}${n ? ` <strong>${n} recept ${last ? 'har ändrats sedan dess' : 'saknar säkerhetskopia'}.</strong>` : ''}`;
 }
+const backupText = () => 'Recepten och fotona finns bara på den här enheten. ' + fileStatus();
 function viewList() {
   // group -> tag -> number of recipes; meals are always listed, the rest appear with the recipes
   const n = {'Måltid': Object.fromEntries(GROUPS['Måltid'].map(t => [t, 0]))};
@@ -857,7 +869,7 @@ function viewList() {
   <div class="filters" id="filters">${[...Object.keys(GROUPS), OWN].filter(g => n[g]).map(g => drop(g, (g === 'Måltid' ? GROUPS[g] : Object.keys(n[g]).sort(sv.compare)).map(t => [t, `${t} (${n[g][t]})`]), filter[g] || [])).join('')}${drop(AVOID, ALLERGEN_NAMES.map(a => [a, a]), avoid)}<button type="button" id="clear">Rensa</button><button type="button" id="hitsbtn"></button></div><p id="avoidinfo">Döljer recept där allergenen hittats i ingredienslistan. Sökningen kan missa något, så läs alltid förpackningen.</p></section>
   <div id="hits" aria-live="polite">${listHtml()}</div>
   <footer class="foot"><p>${ghOn() ? `<span class="bstat">${statusHtml()}</span>` : backupText()}</p>
-  <a class="btn" href="#/backup">Automatisk backup</a>  <button class="btn" id="exp">Spara säkerhetskopia</button><label class="btn">Läs in säkerhetskopia<input class="vh" type="file" id="imp"></label></footer>`;
+  <a class="btn" href="#/backup">Backup</a></footer>`;
   const upd = () => { $('#hits').innerHTML = listHtml(); $('#clear').hidden = !query && !avoid.length && !Object.keys(filter).length; $('#avoidinfo').hidden = !avoid.length;
     $('#hitsbtn').textContent = `Visa ${$$('.card').length} recept`;
     const n = Object.values(filter).flat().length + avoid.length;
@@ -881,8 +893,6 @@ function viewList() {
   $('#hitsbtn').onclick = () => { $('#showf').click(); $('#hits').scrollIntoView(); };
   $('#showf').onclick = e => { showFilters = !showFilters; e.currentTarget.setAttribute('aria-expanded', showFilters); }; // phone only
   $('#clear').onclick = () => { query = ''; filter = {}; avoid = []; viewList(); $('#q').focus(); };
-  $('#exp').onclick = exportAll;
-  $('#imp').onchange = e => e.target.files[0] && importFile(e.target.files[0]);
 }
 
 /* ---------- Backup ---------- */
@@ -893,7 +903,7 @@ async function exportAll() {
   const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
   Object.assign(document.createElement('a'), {href: url, download: `recept-${day}.json`}).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
-  putSet('backup', Date.now()); viewList();
+  putSet('backup', Date.now()); viewBackup();
 }
 const imgUrl = s => typeof s === 'string' && /^data:image\//.test(s) ? s : null;
 // Copy only known fields; null when invalid or when this device already has the same or a newer version
@@ -913,8 +923,8 @@ async function importFile(file) {
   if (data?.app !== 'mina-recept' || !Array.isArray(data.recipes)) return toast('Filen är inte en säkerhetskopia från Mina recept.');
   let n = 0;
   try { for (const x of data.recipes) { const r = cleanRecipe(x); if (r) { const {pics, list} = cleanPics(x.stepPics, p => x.stepPhotos?.[p]); r.stepPics = list; await store(r, imgUrl(x.photo), pics); n++; } } }
-  catch { toast(`Lagringen är full. ${n} recept lästes in.`); return viewList(); }
-  viewList(); toast(n ? `${n} recept lästes in.` : 'Allt i säkerhetskopian fanns redan här.'); backup();
+  catch { toast(`Lagringen är full. ${n} recept lästes in.`); return viewBackup(); }
+  viewBackup(); toast(n ? `${n} recept lästes in.` : 'Allt i säkerhetskopian fanns redan här.'); backup();
 }
 
 /* ---------- View: recipe ---------- */
@@ -1262,8 +1272,9 @@ async function route() {
   scrollTo(0, 0);
 }
 // Close open filter lists on outside click or Escape
-document.addEventListener('click', e => $$('.filters details[open], #thememenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
-document.addEventListener('keydown', e => { const d = e.key === 'Escape' && $('.filters details[open], #thememenu[open]'); if (d) { d.open = false; $('summary', d).focus(); } });
+document.addEventListener('click', e => $$('.filters details[open], .pop[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+document.addEventListener('keydown', e => { const d = e.key === 'Escape' && $('.filters details[open], .pop[open]'); if (d) { d.open = false; $('summary', d).focus(); } });
+$('#mainmenu div').onclick = () => { $('#mainmenu').open = false; };
 addEventListener('hashchange', route);
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 // Ctrl+P on a recipe opens the print layouts instead of printing the web page
