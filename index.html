@@ -52,7 +52,29 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .top{display:flex;align-items:center;gap:8px 20px;padding-block:16px;flex-wrap:wrap}
 .brand{font:700 1.6rem/1 var(--display);color:var(--ink);text-decoration:none;margin-right:auto;padding:10px 0}
 .top>a:not(.brand,.btn){color:var(--ink);text-underline-offset:4px;padding:10px 0}
-#mode{width:auto}
+/* Split theme button: icon switches at once, arrow opens the list */
+.theme{display:flex;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface)}
+#themebtn,#thememenu summary{display:grid;place-items:center;height:45px;color:var(--ink);cursor:pointer}
+#themebtn{width:48px;padding:0;border:0;border-right:1.5px solid var(--line);border-radius:12px 0 0 12px;background:none}
+#thememenu{position:relative}
+#thememenu summary{width:44px;border-radius:0 12px 12px 0;list-style:none}
+#thememenu summary::-webkit-details-marker{display:none}
+#thememenu summary::after{content:"";width:8px;height:8px;margin-top:-4px;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg}
+#thememenu[open] summary::after{margin-top:4px;rotate:225deg}
+#themebtn:hover,#thememenu summary:hover{background:var(--tint)}
+.theme svg,.tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tools svg{display:none}
+#thememenu div{position:absolute;right:0;top:calc(100% + 8px);z-index:16;width:240px;padding:8px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface)}
+#thememenu button{display:flex;align-items:center;gap:14px;width:100%;min-height:50px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;cursor:pointer}
+#thememenu button:hover{background:var(--tint)}
+#thememenu button[aria-pressed=true]{background:var(--accent);color:var(--on);font-weight:700}
+.sw{width:20px;height:20px;margin-left:auto;border:1.5px solid var(--line);border-radius:6px;background:#edf2f6}
+.sw.dark{background:#0a1721}
+.sw.auto{background:linear-gradient(135deg,#edf2f6 50%,#0a1721 50%)}
+/* The new theme sweeps in from the button */
+::view-transition-old(root){animation:none}
+::view-transition-new(root){animation:sweep .55s ease-out}
+@keyframes sweep{from{clip-path:circle(0 at calc(100% - 70px) 34px)}to{clip-path:circle(150vmax at calc(100% - 70px) 34px)}}
 
 /* ---------- List ---------- */
 .find{display:grid;gap:18px;margin-bottom:28px;padding:clamp(22px,4vw,44px);border-radius:var(--R);background:var(--band);color:var(--band-ink)}
@@ -169,7 +191,6 @@ dialog p{margin-bottom:18px}
   main{padding-bottom:32px}
   .top{padding-block:10px;flex-wrap:nowrap}
   .top>a:not(.brand){display:none}
-  #mode{min-height:44px;padding-block:6px}
   .tabbar{position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1.5px solid var(--soft)}
   .tabbar a{display:grid;justify-items:center;align-content:center;gap:3px;height:var(--bar);color:var(--ink);font-size:.875rem;font-weight:600;text-decoration:none}
   .tabbar a:focus-visible{outline-offset:-4px}
@@ -197,6 +218,10 @@ dialog p{margin-bottom:18px}
   .recipe .head{margin-inline:8px;padding:20px}
   form.panel>.actions:last-child{position:sticky;bottom:calc(var(--bar) + env(safe-area-inset-bottom));z-index:5;margin:0 -20px -20px;padding:12px 20px;border-top:1.5px solid var(--soft);border-radius:0 0 var(--R) var(--R);background:var(--surface)}
   .foot .btn{flex:1 1 100%}
+  /* Icon with a small label, three across */
+  .tools{display:grid;grid-template-columns:repeat(3,1fr)}
+  .tools .btn{flex-direction:column;gap:4px;min-height:66px;padding:8px 4px;font-size:.9375rem}
+  .tools svg{display:block}
 }
 
 /* Camera button only where there is a touch screen */
@@ -272,7 +297,7 @@ dialog p{margin-bottom:18px}
 </style></head>
 <body>
 <header><div class="wrap top"><a class="brand" href="#/">Mina recept</a><a href="#/foto">Fotoguide</a><a href="#/backup">Backup</a>
-<select id="mode" aria-label="Ljust eller mörkt läge"><option value="auto">Som enheten</option><option value="light">Ljust</option><option value="dark">Mörkt</option></select>
+<div class="theme"><button type="button" id="themebtn"></button><details id="thememenu"><summary aria-label="Välj tema"></summary><div></div></details></div>
 <a class="btn main" href="#/ny">Nytt recept</a></div></header>
 <main class="wrap"><div id="app"></div></main>
 <nav class="tabbar" aria-label="Huvudmeny"><a href="#/" data-tab=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h10"/></svg><span>Recept</span></a><a href="#/ny" data-tab="ny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nytt</span></a><a href="#/foto" data-tab="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7"/></svg><span>Fotoguide</span></a><a href="#/backup" data-tab="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V8M8.500 11.500 12 8l3.500 3.500M7 19a4.500 4.500 0 0 1-.5-9 6 6 0 0 1 11.500 1.500A3.800 3.800 0 0 1 17.500 19z"/></svg><span>Backup</span></a></nav>
@@ -694,6 +719,12 @@ const tagsOf = r => splitTags(r.tags);
 const sv = new Intl.Collator('sv');
 
 /* ---------- Small UI helpers ---------- */
+const icon = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICONS = {
+  print: icon('M7 8V3h10v5M7 17H4V8h16v9h-3M7 13h10v8H7z'),
+  edit: icon('M4 20l1-4.500L16.500 4l3.500 3.500L8.500 19zM14 6.500l3.500 3.500'),
+  del: icon('M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5'),
+};
 function toast(msg) {
   $('.toast')?.remove();
   const t = Object.assign(document.createElement('div'), {className: 'toast', textContent: msg});
@@ -828,7 +859,7 @@ async function viewRecipe(r) {
   <div class="photo">${photo ? `<img src="${esc(photo)}" alt="${esc(r.title)}" style="${pos(r)}">` : ''}</div>
   <div class="head"><h1>${esc(r.title)}</h1>${r.lead ? `<p class="lead">${esc(r.lead)}</p>` : ''}${metaHtml(r)}
   <div class="tags">${tagsOf(r).map(t => `<button type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-  <div class="actions"><a class="btn main" href="#/r/${r.id}/skriv-ut">Skriv ut</a><a class="btn" href="#/r/${r.id}/redigera">Redigera</a><button class="btn" id="del">Ta bort</button></div></div>
+  <div class="actions tools"><a class="btn main" href="#/r/${r.id}/skriv-ut">${ICONS.print}Skriv ut</a><a class="btn" href="#/r/${r.id}/redigera">${ICONS.edit}Redigera</a><button class="btn" id="del">${ICONS.del}Ta bort</button></div></div>
   <section class="ing"><h2>Ingredienser</h2>${+r.portions ? `<div class="portions"><button type="button" data-d="-1" aria-label="Färre portioner">−</button><output></output><button type="button" data-d="1" aria-label="Fler portioner">+</button></div>` : ''}<div id="ing"></div>${allergyHtml(r)}</section>
   <section class="steps"><h2>Gör så här</h2>${stepsHtml(r)}${tipsHtml(r)}${srcHtml(r)}</section></article>`;
   const upd = () => {
@@ -1041,13 +1072,26 @@ function viewGuide() {
 
 /* ---------- Appearance ---------- */
 const dark = matchMedia('(prefers-color-scheme:dark)');
+const THEMES = {
+  light: ['Ljust', icon('M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400')],
+  dark: ['Mörkt', icon('M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z')],
+  auto: ['Som enheten', icon('M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 3v18M12 8h7.500M12 12h9M12 16h7.500')],
+};
 function applyLook() {
-  const m = getSet('mode') || 'auto';
-  document.documentElement.dataset.mode = m === 'auto' ? (dark.matches ? 'dark' : 'light') : m;
-  $('#mode').value = m;
+  const m = THEMES[getSet('mode')] ? getSet('mode') : 'auto', now = m === 'auto' ? (dark.matches ? 'dark' : 'light') : m;
+  document.documentElement.dataset.mode = now;
+  $$('meta[name=theme-color]').forEach(t => t.content = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim()); // status bar follows the theme
+  $('#themebtn').innerHTML = THEMES[now][1];
+  $('#themebtn').setAttribute('aria-label', now === 'dark' ? 'Byt till ljust tema' : 'Byt till mörkt tema');
+  $('#thememenu div').innerHTML = Object.entries(THEMES).map(([k, [n, i]]) => `<button type="button" data-m="${k}" aria-pressed="${k === m}">${i}<span>${n}</span><i class="sw ${k}"></i></button>`).join('');
+}
+function setMode(m) {
+  const go = () => { putSet('mode', m); applyLook(); };
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion:reduce)').matches) document.startViewTransition(go); else go();
 }
 dark.addEventListener('change', applyLook);
-$('#mode').onchange = e => { putSet('mode', e.target.value); applyLook(); };
+$('#themebtn').onclick = () => setMode(document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark');
+$('#thememenu div').onclick = e => { const b = e.target.closest('button'); if (b) { $('#thememenu').open = false; $('#thememenu summary').focus(); setMode(b.dataset.m); } };
 
 /* ---------- Routing ---------- */
 let here = location.hash;
@@ -1071,8 +1115,8 @@ async function route() {
   scrollTo(0, 0);
 }
 // Close open filter lists on outside click or Escape
-document.addEventListener('click', e => $$('.filters details[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
-document.addEventListener('keydown', e => { const d = e.key === 'Escape' && $('.filters details[open]'); if (d) { d.open = false; $('summary', d).focus(); } });
+document.addEventListener('click', e => $$('.filters details[open], #thememenu[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
+document.addEventListener('keydown', e => { const d = e.key === 'Escape' && $('.filters details[open], #thememenu[open]'); if (d) { d.open = false; $('summary', d).focus(); } });
 addEventListener('hashchange', route);
 addEventListener('beforeunload', e => { if (dirty) e.preventDefault(); });
 // Ctrl+P on a recipe opens the print layouts instead of printing the web page
