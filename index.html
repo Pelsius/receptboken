@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="sv" data-mode="light">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mina recept</title>
-<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#edf2f6" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0a1721" media="(prefers-color-scheme:dark)">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://api.github.com; base-uri 'none'; form-action 'none'; object-src 'none'"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#edf2f6" media="(prefers-color-scheme:light)"><meta name="theme-color" content="#0a1721" media="(prefers-color-scheme:dark)">
 <style>
 /* ---------- Tokens ---------- */
 /* Blue and amber stay apart in every common colour vision type; lightness does most of the work */
@@ -149,6 +149,8 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .warn:not(:empty){padding:12px 16px;border-radius:var(--r);background:var(--sun);color:var(--sun-ink);font-weight:600}
 .warn:not(:empty)::before{content:"Obs! "}
 .guide ul{display:grid;gap:8px;list-style:disc;padding-left:1.2em}
+.guide ol{display:grid;gap:8px;list-style:decimal;padding-left:1.5em}
+#gh{display:grid;gap:18px}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:560px}
 th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--soft);vertical-align:top}
@@ -353,6 +355,160 @@ function allergyHtml(r) {
   return `<div class="allergy"><h3>Allergener</h3><p>${a.length ? `Innehåller <strong>${a.join(', ').toLocaleLowerCase('sv')}</strong>.` : 'Inga hittades i ingredienslistan, men receptet kan ändå innehålla allergener.'}</p>${check.length ? `<p>Kan innehålla fler: ${check.map(esc).join(', ')}.</p>` : ''}<p>Tolkat ur texten. Läs alltid förpackningen.</p></div>`;
 }
 
+/* ---------- Automatic backup to a private GitHub repository ---------- */
+// recept/<id>.json holds the text, foto/<id>.<ext> the photo. The token stays in this browser and is only sent to api.github.com.
+const GH = 'https://api.github.com/repos/';
+const ghState = () => { try { return {done: {}, gone: [], ...JSON.parse(getSet('ghState'))}; } catch { return {done: {}, gone: []}; } };
+const saveState = s => putSet('ghState', JSON.stringify(s));
+const ghOn = () => !!(getSet('ghRepo') && getSet('ghToken'));
+class GhError extends Error {}
+
+async function gh(path, {method = 'GET', body, raw, repo = getSet('ghRepo'), token = getSet('ghToken')} = {}) {
+  let r;
+  try {
+    r = await fetch(GH + repo + path, {method, cache: 'no-store', body: body && JSON.stringify(body),
+      headers: {Authorization: 'Bearer ' + token, Accept: raw ? 'application/vnd.github.raw+json' : 'application/vnd.github+json'}});
+  } catch { throw new GhError('Ingen kontakt med GitHub. Appen försöker igen senare.'); }
+  if (r.status === 404 && method === 'GET' && path) return null; // missing file or folder
+  if (r.ok) return raw ? r : r.json();
+  throw new GhError({401: 'Nyckeln gäller inte längre. Skapa en ny på GitHub och anslut igen.', 403: 'Nyckeln saknar skrivrätt. Den behöver ”Contents: Read and write”.',
+    404: 'Repositoryt hittades inte. Kontrollera namnet och att nyckeln gäller för det.'}[r.status] || `GitHub svarade med fel ${r.status}. Appen försöker igen senare.`);
+}
+// shortcut: GitHub lists at most 1000 files per folder, switch to the Git Trees API beyond that
+const ghList = async dir => new Map((await gh('/contents/' + dir) || []).map(f => [f.path, f.sha]));
+
+const toB64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(s); };
+const fromB64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const utf8 = s => new TextEncoder().encode(s);
+function photoBytes(url) {
+  const i = url.indexOf(','), head = url.slice(0, i), data = url.slice(i + 1);
+  return head.includes(';base64') ? fromB64(data) : utf8(decodeURIComponent(data));
+}
+const EXT = {'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/svg+xml': 'svg'};
+const mimeOf = path => Object.keys(EXT).find(m => path.endsWith('.' + EXT[m]));
+async function gitSha(bytes) { // same checksum as git, so unchanged files are not uploaded again
+  const head = utf8(`blob ${bytes.length}\0`), all = new Uint8Array(head.length + bytes.length);
+  all.set(head); all.set(bytes, head.length);
+  return [...new Uint8Array(await crypto.subtle.digest('SHA-1', all))].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function ghPut(path, bytes, sha, message) {
+  if (sha && sha === await gitSha(bytes)) return;
+  await gh('/contents/' + path, {method: 'PUT', body: {message, content: toB64(bytes), ...(sha && {sha})}});
+}
+const ghDelete = (path, sha, message) => gh('/contents/' + path, {method: 'DELETE', body: {message, sha}});
+
+const waiting = () => { const {done} = ghState(); return [...recipes.values()].filter(r => r.updated > 1 && done[r.id] !== r.updated); }; // untouched samples have updated = 1
+let running = false, again = false, retry;
+async function backup() {
+  if (!ghOn()) return;
+  if (running) { again = true; return; }
+  running = true; clearTimeout(retry); showStatus();
+  try {
+    do {
+      again = false;
+      const todo = waiting(), {gone} = ghState();
+      if (todo.length || gone.length) {
+        if (!(await gh('')).private) throw new GhError('Repositoryt är publikt, så inget skickas. Gör det privat på GitHub.');
+        const texts = await ghList('recept'), photos = await ghList('foto');
+        const old = id => [...photos.keys()].filter(p => p.startsWith(`foto/${id}.`));
+        for (const r of todo) {
+          const path = `recept/${r.id}.json`;
+          if (texts.has(path)) { // never overwrite a newer copy from another device
+            const there = await (await gh('/contents/' + path, {raw: true})).json().catch(() => null);
+            if (there?.updated > r.updated) { mark(r); continue; }
+          }
+          const photo = await getPhoto(r.id), {thumb, ...text} = r;
+          text.foto = photo ? `foto/${r.id}.${EXT[photo.match(/^data:([^;,]+)/)?.[1]] || 'jpg'}` : null;
+          if (photo) await ghPut(text.foto, photoBytes(photo), photos.get(text.foto), `Foto: ${r.title}`); // photo first, so the text never points at nothing
+          await ghPut(path, utf8(JSON.stringify(text, null, 1)), texts.get(path), `Recept: ${r.title}`);
+          for (const p of old(r.id)) if (p !== text.foto) await ghDelete(p, photos.get(p), `Tar bort gammalt foto: ${r.title}`);
+          mark(r);
+        }
+        for (const id of gone) { // only recipes deleted here are deleted there; git history keeps them
+          const path = `recept/${id}.json`;
+          if (!recipes.has(id)) { // it may have been imported again
+            if (texts.has(path)) await ghDelete(path, texts.get(path), 'Tar bort recept');
+            for (const p of old(id)) await ghDelete(p, photos.get(p), 'Tar bort foto');
+          }
+          const s = ghState(); s.gone = s.gone.filter(x => x !== id); saveState(s);
+        }
+      }
+    } while (again);
+    putSet('ghOk', Date.now()); delSet('ghErr');
+  } catch (e) {
+    putSet('ghErr', e instanceof GhError ? e.message : 'Backupen misslyckades. Appen försöker igen senare.');
+    if (!(e instanceof GhError)) console.error(e);
+    retry = setTimeout(backup, 120000);
+  }
+  running = false; showStatus();
+}
+const mark = r => { const s = ghState(); s.done[r.id] = r.updated; saveState(s); };
+function forget(id) { // remember a deletion until the backup has done it too
+  if (!ghOn()) return;
+  const s = ghState();
+  delete s.done[id]; s.gone.push(id); saveState(s); backup();
+}
+
+async function restore() {
+  let n = 0;
+  for (const path of (await ghList('recept')).keys()) {
+    const x = await (await gh('/contents/' + path, {raw: true})).json().catch(() => null), r = cleanRecipe(x);
+    if (!r) continue;
+    let photo = null;
+    if (typeof x.foto === 'string' && /^foto\/[\w-]+\.(jpg|png|webp|svg)$/.test(x.foto)) {
+      const f = await gh('/contents/' + x.foto, {raw: true});
+      if (f) { photo = `data:${mimeOf(x.foto)};base64,` + toB64(new Uint8Array(await f.arrayBuffer())); r.thumb = x.foto.endsWith('svg') ? photo : resize(await loadImg(photo), 900, .8).data; }
+    }
+    await store(r, photo); mark(r); n++;
+  }
+  return n;
+}
+
+function statusHtml() {
+  const err = getSet('ghErr'), ok = +getSet('ghOk'), n = waiting().length;
+  if (running) return 'Säkerhetskopierar till GitHub …';
+  return `${err ? `<strong>Obs! ${esc(err)}</strong> ` : ''}${ok ? `Senaste automatiska backupen: ${new Date(ok).toLocaleString('sv-SE', {dateStyle: 'short', timeStyle: 'short'})}.` : 'Ingen automatisk backup är gjord än.'}${n ? ` ${n} recept väntar.` : ''}`;
+}
+const showStatus = () => $$('.bstat').forEach(e => e.innerHTML = statusHtml());
+addEventListener('online', () => backup());
+
+function viewBackup() {
+  const on = ghOn();
+  app.innerHTML = `<div class="panel guide"><h1>Automatisk backup</h1>${on ? `
+  <p>Ansluten till <strong>${esc(getSet('ghRepo'))}</strong>. Varje recept du sparar skickas dit med foto.</p><p class="bstat" role="status">${statusHtml()}</p>
+  <div class="actions"><button class="btn main" id="now">Säkerhetskopiera nu</button><button class="btn" id="get">Hämta från backup</button><button class="btn" id="off">Koppla från</button></div>
+  <p>Hämta från backup lägger till recept som saknas här. Finns receptet redan behålls den nyaste versionen.</p>` : `
+  <p>Recepten skickas till ett privat repository på GitHub varje gång du sparar.</p>
+  <ol><li>Öppna <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub och skapa en nyckel</a>.</li><li>Ge den ett namn och välj hur länge den ska gälla.</li><li>Under Repository access: välj Only select repositories och ditt backup-repository.</li><li>Under Permissions: lägg till Contents och välj Read and write.</li><li>Skapa nyckeln, kopiera den och klistra in den här.</li></ol>
+  <form id="gh" autocomplete="off"><label class="field"><span>Repository</span><input name="repo" required value="${esc(getSet('ghRepo') || 'Pelsius/recept_backup')}" autocapitalize="none" spellcheck="false"></label>
+  <label class="field"><span>Nyckel</span><input name="token" type="password" required autocomplete="off"><small>Sparas bara på den här enheten och skickas bara till GitHub.</small></label>
+  <p class="warn" id="ghmsg" role="status"></p><div class="actions"><button class="btn main">Anslut</button></div></form>`}</div>`;
+  if (on) {
+    $('#now').onclick = async () => { const s = ghState(); s.done = {}; saveState(s); await backup(); toast(getSet('ghErr') || 'Alla recept är säkerhetskopierade.'); }; // checks every recipe again
+    $('#get').onclick = async e => {
+      e.target.disabled = true;
+      try { const n = await restore(); toast(n ? `${n} recept hämtades.` : 'Allt i backupen fanns redan här.'); } catch (x) { toast(x instanceof GhError ? x.message : 'Recepten kunde inte hämtas. Försök igen.'); }
+      e.target.disabled = false; showStatus();
+    };
+    $('#off').onclick = async () => { if (!await ask('Koppla från? Recepten på GitHub ligger kvar. Ta också bort nyckeln på GitHub om du inte ska använda den mer.', 'Koppla från')) return; ['ghToken', 'ghState', 'ghOk', 'ghErr'].forEach(delSet); viewBackup(); };
+  } else $('#gh').onsubmit = async e => {
+    e.preventDefault();
+    const f = e.target, repo = f.repo.value.trim().replace(/^https?:\/\/github\.com\//i, '').replace(/(\.git)?\/*$/, ''), token = f.token.value.trim(), say = t => $('#ghmsg').textContent = t, b = $('button', f);
+    if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return say('Skriv repositoryt som namn/repository.');
+    b.disabled = true; say('');
+    try {
+      const info = await gh('', {repo, token});
+      if (!info.private) return say('Repositoryt är publikt. Gör det privat på GitHub först, annars kan alla läsa recepten.');
+      // A real write, since reading alone does not show that the token may save
+      const path = '/contents/LAS-MIG.md', there = await gh(path, {repo, token});
+      await gh(path, {repo, token, method: 'PUT', body: {message: 'Ansluter Mina recept', content: toB64(utf8(`# Backup från Mina recept\n\nSkapas automatiskt av appen. Ändra inte filerna för hand.\n\nSenast ansluten: ${new Date().toISOString()}\n`)), ...(there && {sha: there.sha})}});
+      putSet('ghRepo', repo); putSet('ghToken', token); delSet('ghState'); delSet('ghErr');
+      viewBackup(); toast('Backupen är ansluten.'); backup();
+    } catch (x) { say(x instanceof GhError ? x.message : 'Anslutningen misslyckades. Försök igen.'); }
+    finally { b.disabled = false; }
+  };
+}
+
 /* ---------- Sample recipes with drawn placeholder photos (1600 x 1200) ---------- */
 function samples() {
   let s = 7; const rnd = (a = 0, b = 1) => a + (s = s * 16807 % 2147483647) / 2147483647 * (b - a); // seeded, so drawings are stable
@@ -555,8 +711,8 @@ function viewList() {
   app.innerHTML = `<section class="find"><h1>Vad ska vi laga?</h1><input type="search" id="q" aria-label="Sök recept" placeholder="Sök på namn eller ingrediens" value="${esc(query)}">
   <div class="filters">${[...Object.keys(GROUPS), OWN].filter(g => n[g]).map(g => drop(g, (g === 'Måltid' ? GROUPS[g] : Object.keys(n[g]).sort(sv.compare)).map(t => [t, `${t} (${n[g][t]})`]), filter[g] || [])).join('')}${drop(AVOID, ALLERGEN_NAMES.map(a => [a, a]), avoid)}<button type="button" id="clear">Rensa</button></div><p id="avoidinfo">Döljer recept där allergenen hittats i ingredienslistan. Sökningen kan missa något, så läs alltid förpackningen.</p></section>
   <div id="hits" aria-live="polite">${listHtml()}</div>
-  <footer class="foot"><p>${backupText()}</p>
-  <button class="btn" id="exp">Spara säkerhetskopia</button><label class="btn">Läs in säkerhetskopia<input class="vh" type="file" id="imp"></label></footer>`;
+  <footer class="foot"><p>${ghOn() ? `<span class="bstat">${statusHtml()}</span>` : backupText()}</p>
+  <a class="btn" href="#/backup">Automatisk backup</a>  <button class="btn" id="exp">Spara säkerhetskopia</button><label class="btn">Läs in säkerhetskopia<input class="vh" type="file" id="imp"></label></footer>`;
   const upd = () => { $('#hits').innerHTML = listHtml(); $('#clear').hidden = !query && !avoid.length && !Object.keys(filter).length; $('#avoidinfo').hidden = !avoid.length;
     for (const d of $$('.filters details')) {
       const {g} = d.dataset, on = g === AVOID ? avoid : filter[g] || [];
@@ -589,25 +745,26 @@ async function exportAll() {
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   putSet('backup', Date.now()); viewList();
 }
+const imgUrl = s => typeof s === 'string' && /^data:image\//.test(s) ? s : null;
+// Copy only known fields; null when invalid or when this device already has the same or a newer version
+function cleanRecipe(x) {
+  if (!x || !x.title || !/^[\w-]+$/.test(x.id)) return null;
+  if (recipes.has(x.id) && (recipes.get(x.id).updated || 0) >= (+x.updated || 0)) return null;
+  const r = {id: x.id, updated: +x.updated || 0, thumb: imgUrl(x.thumb)};
+  for (const k of ['title', 'lead', 'tags', 'ingredients', 'steps', 'tips', 'source']) r[k] = String(x[k] ?? '');
+  for (const k of ['portions', 'time', 'fx', 'fy', 'pw', 'ph']) r[k] = Number.isFinite(+x[k]) ? +x[k] : 0;
+  if (x.noTags !== undefined) r.noTags = String(x.noTags);
+  for (const k of ['algAdd', 'algOff']) r[k] = splitTags(x[k]).filter(a => ALLERGENS[a]).join(', ');
+  return upgradeTags(r);
+}
 async function importFile(file) {
   let data;
   try { data = JSON.parse(await file.text()); } catch {}
   if (data?.app !== 'mina-recept' || !Array.isArray(data.recipes)) return toast('Filen är inte en säkerhetskopia från Mina recept.');
-  const img = s => typeof s === 'string' && /^data:image\//.test(s) ? s : null;
   let n = 0;
-  try {
-    for (const x of data.recipes) {
-      if (!x || !x.title || !/^[\w-]+$/.test(x.id)) continue;
-      if ((recipes.get(x.id)?.updated || 0) >= (+x.updated || 0) && recipes.has(x.id)) continue; // keep the newest copy
-      const r = {id: x.id, updated: +x.updated || 0, thumb: img(x.thumb)};
-      for (const k of ['title', 'lead', 'tags', 'ingredients', 'steps', 'tips', 'source']) r[k] = String(x[k] ?? '');
-      for (const k of ['portions', 'time', 'fx', 'fy', 'pw', 'ph']) r[k] = Number.isFinite(+x[k]) ? +x[k] : 0;
-      if (x.noTags !== undefined) r.noTags = String(x.noTags);
-      for (const k of ['algAdd', 'algOff']) r[k] = splitTags(x[k]).filter(a => ALLERGENS[a]).join(', ');
-      await store(upgradeTags(r), img(x.photo)); n++;
-    }
-  } catch { toast(`Lagringen är full. ${n} recept lästes in.`); return viewList(); }
-  viewList(); toast(n ? `${n} recept lästes in.` : 'Allt i säkerhetskopian fanns redan här.');
+  try { for (const x of data.recipes) { const r = cleanRecipe(x); if (r) { await store(r, imgUrl(x.photo)); n++; } } }
+  catch { toast(`Lagringen är full. ${n} recept lästes in.`); return viewList(); }
+  viewList(); toast(n ? `${n} recept lästes in.` : 'Allt i säkerhetskopian fanns redan här.'); backup();
 }
 
 /* ---------- View: recipe ---------- */
@@ -640,7 +797,7 @@ async function viewRecipe(r) {
   $('.tags').onclick = e => { const t = e.target.dataset.t; if (t) { query = ''; filter = {[groupOf(t)]: [t]}; avoid = []; location.hash = '#/'; } };
   $('#del').onclick = async () => {
     if (!await ask(`Ta bort ”${r.title}”? Det går inte att ångra.`, 'Ta bort')) return;
-    await remove(r.id); location.hash = '#/'; toast('Receptet är borttaget.');
+    await remove(r.id); forget(r.id); location.hash = '#/'; toast('Receptet är borttaget.');
   };
 }
 
@@ -813,7 +970,7 @@ async function viewEdit(r) {
     v.algAdd = algAdd.join(', '); v.algOff = algOff.filter(a => autoAllergens(v).includes(a)).join(', ');
     try { await store({...r, ...v, ...d, portions: +v.portions, time: +v.time, updated: Date.now()}, change); }
     catch { return toast('Receptet kunde inte sparas. Lagringen kan vara full – spara en säkerhetskopia.'); }
-    dirty = false; delSet('draft'); delete chosen[r.id]; location.hash = '#/r/' + r.id; toast('Receptet är sparat.');
+    dirty = false; delSet('draft'); delete chosen[r.id]; location.hash = '#/r/' + r.id; toast('Receptet är sparat.'); backup();
   };
 }
 
@@ -863,6 +1020,7 @@ async function route() {
   document.title = r ? r.title : 'Mina recept'; // also the suggested PDF name
   if (a === 'ny') await viewEdit();
   else if (a === 'foto') viewGuide();
+  else if (a === 'backup') viewBackup();
   else if (a === 'r' && r) await (sub === 'redigera' ? viewEdit(r) : sub === 'skriv-ut' ? viewPrint(r) : viewRecipe(r));
   else viewList();
   scrollTo(0, 0);
@@ -889,7 +1047,7 @@ addEventListener('keydown', e => {
   navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the recipes
   // Continue on an unfinished recipe after the app was closed
   if (!location.hash) try { const d = JSON.parse(getSet('draft')); if (d) history.replaceState(null, '', d.hash); } catch {}
-  route();
+  route(); backup();
   if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
 
