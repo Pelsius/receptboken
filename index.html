@@ -21,7 +21,7 @@ html[data-theme=afternoon]{--bg:#f2dfc2;--surface:#fdf6ea;--ink:#2b1f12;--muted:
 html[data-theme=sunset]{--bg:#19163a;--surface:#2a2558;--ink:#eeedfe;--muted:#b9b4e6;--line:#8079c4;--soft:#453e82;--accent:#afa9ec;--on:#1f1b42;--tint:#3b3573;--band:#342e66;--band-ink:#fff}
 html[data-theme=midnight]{--bg:#18191b;--surface:#2d2e31;--ink:#e8eaed;--muted:#bdc1c6;--line:#8f9298;--soft:#4a4c50;--accent:#fbbc04;--on:#202124;--tint:#3f4045;--band:#3a3b3f;--band-ink:#fff}
 /* Depth: a thin solid lower edge and a soft shadow, tinted by the theme */
-html{--edge:color-mix(in srgb,var(--line) 42%,var(--bg));--shade:color-mix(in srgb,var(--ink) 15%,transparent);
+html{--glide:cubic-bezier(.35,0,.2,1);--edge:color-mix(in srgb,var(--line) 42%,var(--bg));--shade:color-mix(in srgb,var(--ink) 15%,transparent);
   --rest:0 2px 0 var(--edge),0 6px 16px -4px var(--shade);--raised:0 3px 0 var(--edge),0 18px 32px -8px color-mix(in srgb,var(--ink) 30%,transparent)}
 /* Shadows barely show on dark, so the edge goes all the way round */
 html[data-mode=dark]{--edge:var(--soft);--shade:#0006;--rest:0 0 0 1px var(--edge),0 3px 0 var(--edge),0 8px 18px -4px var(--shade);--raised:0 0 0 1px var(--line),0 4px 0 var(--line),0 20px 34px -8px #000a}
@@ -123,8 +123,9 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .card a,.find,.panel,.recipe :is(.head,.ing,.steps){box-shadow:var(--rest)}
 .pop div,.filters details>div,dialog{box-shadow:var(--raised)}
 /* The photo zooms inside its frame and the card rises. The list item stays put, so the pointer never falls off */
-@media(prefers-reduced-motion:no-preference){.card a{transition:translate .25s ease-out,box-shadow .25s ease-out}.card .pic>*{transition:scale .45s ease-out}}
-@media(hover:hover){.card:hover a{translate:0 -4px;box-shadow:var(--raised)}.card:hover .pic>*{scale:1.07}}
+@media(prefers-reduced-motion:no-preference){.card a{transition:translate .5s var(--glide),box-shadow .5s var(--glide)}.card .pic>*{transition:scale .9s var(--glide)}}
+/* Own layers keep the movement from snapping to whole pixels */
+@media(hover:hover){.card a{will-change:translate}.card .pic>*{will-change:scale}.card:hover a{translate:0 -4px;box-shadow:var(--raised)}.card:hover .pic>*{scale:1.07}}
 .card:has(:focus-visible) a{box-shadow:var(--raised)}
 @media(hover:none){.card a:active{translate:0 2px;box-shadow:0 0 0 1px var(--edge)}}
 .card .pic{aspect-ratio:4/3;overflow:hidden;background:var(--tint)}
@@ -370,7 +371,7 @@ dialog p{margin-bottom:18px}
 <main class="wrap"><div id="app"></div></main>
 <nav class="tabbar" aria-label="Huvudmeny"><a href="#/" data-tab=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0 0 4h14v-4M9 8h7"/></svg><span>Recept</span></a><a href="#/ny" data-tab="ny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nytt</span></a></nav>
 <script>
-const VERSION = '2026-12-30 12:45';
+const VERSION = '2026-12-30 14:03';
 /* ---------- Automatic tags ---------- */
 // Tags we know about, by filter group; anything else is the user's own
 const GROUPS = {
