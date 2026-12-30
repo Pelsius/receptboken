@@ -75,7 +75,15 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 #thememenu[open] summary::after{margin-top:4px;rotate:225deg}
 #themebtn:hover,.pop summary:hover,#mainmenu[open] summary{background:var(--tint)}
 .theme svg,.pop svg,.tools svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.tools svg{display:none}
+/* Recipe actions are icons only */
+.tools .btn{width:56px;height:52px;padding:0}
+.tools svg{width:26px;height:26px}
+#del{overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#del svg{position:relative;pointer-events:none}
+/* Fills up while the button is held */
+#del::before{content:"";position:absolute;inset:0;background:var(--sun);scale:0 1;transform-origin:left}
+#del.holding::before{scale:1 1;transition:scale 2s linear}
+#del.holding{color:var(--sun-ink)}
 .pop div{position:absolute;right:0;top:calc(100% + 8px);z-index:16;width:240px;max-height:calc(100dvh - 160px);overflow:auto;padding:8px;border:1.5px solid var(--line);border-radius:18px;background:var(--surface)}
 .pop :is(button,a){display:flex;align-items:center;gap:14px;width:100%;min-height:46px;padding:6px 12px;border:0;border-radius:12px;background:none;text-align:left;color:var(--ink);text-decoration:none;cursor:pointer}
 .pop :is(button,a):hover{background:var(--tint)}
@@ -202,6 +210,19 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .guide ul{display:grid;gap:8px;list-style:disc;padding-left:1.2em}
 .guide ol{display:grid;gap:8px;list-style:decimal;padding-left:1.5em}
 #gh{display:grid;gap:18px}
+.help{gap:12px}
+.help details{border:1.5px solid var(--line);border-radius:18px;scroll-margin-top:12px}
+.help summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 18px;border-radius:18px;list-style:none;cursor:pointer}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:"";flex:none;width:9px;height:9px;margin-top:-5px;border:solid currentColor;border-width:0 2px 2px 0;rotate:45deg}
+.help [open]>summary::after{margin-top:5px;rotate:225deg}
+.help summary h2{margin:0;font-size:1.25rem}
+.help summary:hover{background:var(--tint)}
+.help details>div{display:grid;gap:12px;padding:4px 18px 22px}
+.help h3{margin-top:12px;font-size:1.1rem}
+.help dl{margin:0}
+.help dt{margin-top:14px;font-weight:700}
+.help dd{margin:2px 0 0}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;min-width:560px}
 th,td{text-align:left;padding:10px 14px 10px 0;border-bottom:1px solid var(--soft);vertical-align:top}
@@ -248,10 +269,6 @@ dialog p{margin-bottom:18px}
   .card h2{font-size:1.2rem}
   .recipe .head{margin-inline:8px;padding:20px}
   form.panel>.actions:last-child{position:sticky;bottom:calc(var(--bar) + env(safe-area-inset-bottom));z-index:5;margin:0 -20px -20px;padding:12px 20px;border-top:1.5px solid var(--soft);border-radius:0 0 var(--R) var(--R);background:var(--surface)}
-  /* Icon with a small label, three across */
-  .tools{display:grid;grid-template-columns:repeat(3,1fr)}
-  .tools .btn{flex-direction:column;gap:4px;min-height:66px;padding:8px 4px;font-size:.9375rem}
-  .tools svg{display:block}
 }
 
 /* Camera button only where there is a touch screen */
@@ -337,12 +354,12 @@ dialog p{margin-bottom:18px}
 <body>
 <header><div class="wrap top"><a class="brand" href="#/" aria-label="Hem, Mina recept"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></svg><span>Mina recept</span></a>
 <div class="theme"><button type="button" id="themebtn"></button><details id="thememenu" class="pop"><summary aria-label="Välj tema"></summary><div></div></details></div>
-<details id="mainmenu" class="pop"><summary aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><div><a href="#/backup" data-tab="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5M7 19a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 19z"/></svg><span>Backup och synk</span></a><a href="#/foto" data-tab="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7"/></svg><span>Fotoguide</span></a></div></details>
+<details id="mainmenu" class="pop"><summary aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><div><a href="#/backup" data-tab="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5M7 19a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 19z"/></svg><span>Backup och synk</span></a><a href="#/foto" data-tab="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7"/></svg><span>Fotoguide</span></a><a href="#/hjalp" data-tab="hjalp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M9.5 9.5a2.5 2.5 0 1 1 3.6 2.200c-.8.4-1.100.9-1.100 1.800M12 16.800v.1"/></svg><span>Hjälp</span></a></div></details>
 <a class="btn main" href="#/ny">Nytt recept</a></div></header>
 <main class="wrap"><div id="app"></div></main>
 <nav class="tabbar" aria-label="Huvudmeny"><a href="#/" data-tab=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0 0 4h14v-4M9 8h7"/></svg><span>Recept</span></a><a href="#/ny" data-tab="ny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nytt</span></a></nav>
 <script>
-const VERSION = '2026-12-30 12:19';
+const VERSION = '2026-12-30 12:33';
 /* ---------- Automatic tags ---------- */
 // Tags we know about, by filter group; anything else is the user's own
 const GROUPS = {
@@ -569,6 +586,114 @@ function alignLines(old, orphans, texts) {
   return {lines: out, orphans: [...free].filter(l => l.pic)};
 }
 
+/* ---------- Optional automatic copy to a folder on the computer ---------- */
+// Off until the user picks a folder. One file per day, the five latest are kept. The folder handle needs its own small database.
+const KEEP = 5, FOLDER_FILE = /^mina-recept-\d{4}-\d\d-\d\d\.json$/;
+const folderOk = () => 'showDirectoryPicker' in window && matchMedia('(hover:hover)').matches; // Chrome and Edge on a computer
+let folder = null, folderBusy = false, folderAgain = false;
+async function folderStore(mode, use) {
+  const q = indexedDB.open('mina-recept-mapp', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('kv');
+  const d = await req(q);
+  try { return await req(use(d.transaction('kv', mode).objectStore('kv'))); } finally { d.close(); }
+}
+const loadFolder = async () => { try { folder = folderOk() && await folderStore('readonly', s => s.get('folder')) || null; } catch { folder = null; } };
+const today = () => { const d = new Date(); return [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-'); };
+const exportRecipe = async r => ({...r, photo: await getPhoto(r.id) || null, stepPhotos: await loadPics(r)});
+const folderMark = () => [...recipes.values()].map(r => [r.id, r.updated, r.thumb ? 1 : 0, picIds(r).length].join(':')).sort().join(); // changes when any recipe or picture does
+
+async function folderBackup(force = false) {
+  if (!folder || !recipes.size) return; // an empty app never replaces a copy
+  if (folderBusy) { folderAgain = true; return; }
+  const now = folderMark();
+  if (!force && now === getSet('folderMark')) return;
+  folderBusy = true; showFolder();
+  try {
+    if (await folder.queryPermission({mode: 'readwrite'}) !== 'granted') throw new DOMException('', 'NotAllowedError');
+    const name = `mina-recept-${today()}.json`, out = await (await folder.getFileHandle(name, {create: true})).createWritable();
+    try { // written recipe by recipe to save memory; the old file is replaced only when all is done
+      let sep = '{"app":"mina-recept","v":1,"recipes":[';
+      for (const r of [...recipes.values()]) { await out.write(sep + JSON.stringify(await exportRecipe(r))); sep = ','; }
+      await out.write(']}'); await out.close();
+    } catch (e) { await out.abort().catch(() => {}); throw e; }
+    putSet('folderOk', Date.now()); putSet('folderMark', now); delSet('folderErr');
+    const old = []; for await (const n of folder.keys()) if (FOLDER_FILE.test(n)) old.push(n); // only files this app has made
+    for (const n of old.sort().slice(0, -KEEP)) await folder.removeEntry(n).catch(() => {});
+  } catch (e) {
+    putSet('folderErr', {NotAllowedError: 'tillåt', NotFoundError: 'Mappen hittades inte. Välj mapp igen.', QuotaExceededError: 'Disken är full.'}[e.name] || 'Kopian kunde inte sparas. Appen försöker igen nästa gång.');
+    if (!['NotAllowedError', 'NotFoundError', 'QuotaExceededError'].includes(e.name)) console.error(e);
+  }
+  folderBusy = false; showFolder();
+  if (folderAgain) { folderAgain = false; folderBackup(); }
+}
+function folderStatus() {
+  if (!folder) return '';
+  const err = getSet('folderErr'), ok = +getSet('folderOk');
+  if (folderBusy) return 'Sparar kopia i mappen …';
+  if (err === 'tillåt') return '<strong>Obs! Appen behöver tillåtelse att spara i mappen igen.</strong> <button type="button" class="btn" data-allow>Tillåt</button>';
+  return `${err ? `<strong>Obs! ${esc(err)}</strong> ` : ''}${ok ? `Senaste kopian i mappen: ${new Date(ok).toLocaleString('sv-SE', {dateStyle: 'short', timeStyle: 'short'})}.` : 'Ingen kopia är sparad i mappen än.'}`;
+}
+const showFolder = () => $$('.fstat').forEach(e => e.innerHTML = folderStatus());
+document.addEventListener('click', async e => { // the browser only asks after a click
+  if (!e.target.closest('[data-allow]') || !folder) return;
+  if (await folder.requestPermission({mode: 'readwrite'}) === 'granted') { delSet('folderErr'); await folderBackup(true); }
+});
+async function pickFolder() {
+  let f;
+  try { f = await window.showDirectoryPicker({id: 'recept', mode: 'readwrite'}); } catch (e) { if (e.name !== 'AbortError') toast('Mappen gick inte att öppna. Välj en annan.'); return; }
+  folder = f; await folderStore('readwrite', s => s.put(f, 'folder'));
+  ['folderErr', 'folderOk', 'folderMark'].forEach(delSet);
+  await folderBackup(true); viewBackup(); if (!getSet('folderErr')) toast('Kopian är sparad. Nya kopior sparas automatiskt.');
+}
+async function stopFolder() {
+  if (!await ask('Stänga av kopian till mappen? Filerna som redan finns där ligger kvar.', 'Stäng av')) return;
+  folder = null; await folderStore('readwrite', s => s.delete('folder')); ['folderErr', 'folderOk', 'folderMark'].forEach(delSet); viewBackup();
+}
+const folderHtml = () => `<h2>Mapp på datorn, automatiskt</h2>${folder ? `
+  <p>På. Kopior sparas i mappen <strong>${esc(folder.name)}</strong>, en fil per dag. De ${KEEP} senaste behålls.</p><p class="fstat" role="status">${folderStatus()}</p>
+  <div class="actions"><button type="button" class="btn main" id="fnow">Spara kopia nu</button><button type="button" class="btn" id="fpick">Byt mapp</button><button type="button" class="btn" id="fstop">Stäng av</button></div>` : `
+  <p>Avstängt. Slår du på det sparar appen en kopia i en mapp du väljer varje gång något har ändrats. Välj en mapp som OneDrive, Google Drive eller Dropbox synkar, så hamnar kopian också i molnet.</p>
+  ${folderOk() ? '<div class="actions"><button type="button" class="btn main" id="fpick">Slå på och välj mapp</button></div>' : '<p>Det går bara att slå på i Chrome eller Edge på en dator.</p>'}`}
+  <p><a href="#/hjalp/mapp">Så fungerar kopian till en mapp</a></p>`;
+function bindFolder() {
+  if ($('#fpick')) $('#fpick').onclick = pickFolder;
+  if (folder) { $('#fnow').onclick = async () => { await folderBackup(true); if (!getSet('folderErr')) toast('Kopian är sparad.'); }; $('#fstop').onclick = stopFolder; }
+}
+
+
+/* ---------- View: help ---------- */
+const ghLink = (path, text) => `<a href="https://github.com/${path}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+const HELP = {
+  github: ['Sätt upp synk mot GitHub', () => `
+  <p>Med synken får du samma recept och bilder på alla enheter, och en säkerhetskopia på köpet. Räkna med tio minuter första gången.</p>
+  <h3>1. Skapa ett konto</h3><p>Har du inget konto skapar du ett gratis på ${ghLink('signup', 'github.com')}. Bekräfta din e-postadress.</p>
+  <h3>2. Skapa en plats för recepten</h3><ol><li>Öppna ${ghLink('new', 'Nytt repository')} på GitHub. Ett repository är en mapp på nätet.</li><li>Skriv ett namn vid <strong>Repository name</strong>, till exempel <strong>recept_backup</strong>.</li><li>Välj <strong>Private</strong>. Annars kan alla läsa dina recept.</li><li>Tryck på <strong>Create repository</strong>. Du behöver inte lägga dit några filer.</li></ol>
+  <h3>3. Skapa en nyckel</h3><p>Nyckeln låter appen spara i just det repositoryt och inget annat. Gör det helst på den enhet du ska ansluta, så kan du kopiera och klistra in direkt.</p>
+  <ol><li>Öppna ${ghLink('settings/personal-access-tokens/new', 'Ny nyckel')} på GitHub. Du hittar också dit via Settings, Developer settings, Personal access tokens och Fine-grained tokens.</li><li><strong>Token name:</strong> skriv vilken enhet det gäller, till exempel Telefonen.</li><li><strong>Expiration:</strong> välj hur länge nyckeln ska gälla. När den går ut skapar du en ny.</li><li><strong>Repository access:</strong> välj <strong>Only select repositories</strong> och markera ditt repository från steg 2.</li><li><strong>Permissions:</strong> lägg till <strong>Contents</strong> och välj <strong>Read and write</strong>.</li><li>Tryck på <strong>Generate token</strong> och kopiera nyckeln direkt. Räkna med att den bara visas en gång.</li></ol>
+  <h3>4. Anslut appen</h3><ol><li>Öppna <a href="#/backup">Backup och synk</a>.</li><li>Skriv ditt användarnamn och repository vid <strong>Repository</strong>, till exempel anna/recept_backup.</li><li>Klistra in nyckeln vid <strong>Nyckel</strong> och tryck på <strong>Anslut</strong>.</li></ol>
+  <h3>5. Kontrollera att det fungerar</h3><p>Spara ett recept. På GitHub ska det nu finnas en mapp som heter <strong>recept</strong>. Exempelrecepten skickas först när du har ändrat dem.</p>
+  <h3>6. Lägg till fler enheter</h3><p>Upprepa steg 3 och 4 på varje enhet. Alla ska använda samma repository, men gärna var sin nyckel. Då kan du stänga av en enhet utan att påverka de andra. Recepten hämtas själva när du har anslutit.</p>
+  <div class="tips">Skicka aldrig nyckeln i ett mejl eller en chatt. Tappar du bort en enhet tar du bort dess nyckel på GitHub under ${ghLink('settings/personal-access-tokens', 'dina nycklar')}.</div>`],
+  synk: ['Så fungerar synken', () => `
+  <ul><li>Appen synkar när du öppnar den, när du kommer tillbaka till den och när du sparar.</li><li>Utan internet sparas allt på enheten och skickas senare.</li><li>Har samma recept ändrats på två enheter gäller den senaste texten. Bilder från båda behålls.</li><li>Tar du bort ett recept försvinner det på alla enheter.</li><li>Saknas något trycker du på <strong>Synka nu</strong> på sidan <a href="#/backup">Backup och synk</a>.</li></ul>
+  <p>Vill du ha tillbaka ett recept som är borttaget eller ändrat av misstag finns äldre versioner på GitHub. Öppna ditt repository och välj <strong>Commits</strong>.</p>`],
+  mapp: ['Automatisk kopia till en mapp på datorn', () => `
+  <p>Det här är en extra säkerhetskopia som du själv väljer att slå på. Den fungerar i Chrome och Edge på en dator, med eller utan GitHub.</p>
+  <h3>Slå på</h3><ol><li>Skapa en mapp för kopiorna, till exempel Receptbackup. Lägg den i din OneDrive, Google Drive eller Dropbox om du vill ha kopian i molnet.</li><li>Öppna <a href="#/backup">Backup och synk</a> på datorn och tryck på <strong>Slå på och välj mapp</strong>.</li><li>Välj mappen och tillåt att appen sparar i den.</li></ol>
+  <h3>Bra att veta</h3><ul><li>Kopian sparas när appen är öppen på datorn och något har ändrats. Recept från telefonen kommer med när datorn har synkat med GitHub.</li><li>Det blir en fil per dag, med alla recept och bilder. De ${KEEP} senaste behålls.</li><li>Frågar webbläsaren igen när du kommer tillbaka väljer du <strong>Tillåt vid varje besök</strong>. Installerar du appen på datorn slipper du frågan.</li><li>Webbläsaren stoppar vissa mappar, till exempel hela Dokument. Välj då en mapp inuti.</li></ul>
+  <p>Vill du hämta tillbaka recepten trycker du på <strong>Läs in från fil</strong> på sidan Backup och synk och väljer den senaste filen.</p>`],
+  fil: ['Backup till fil för hand', () => `
+  <p>Tryck på <strong>Spara till fil</strong> på sidan <a href="#/backup">Backup och synk</a>. På telefonen hamnar filen normalt bland hämtade filer. Flytta den gärna till en annan plats, annars försvinner den om du tappar telefonen.</p><p>Med <strong>Läs in från fil</strong> får du tillbaka recepten, eller flyttar dem till en ny enhet. Finns ett recept redan behålls den nyaste versionen.</p>`],
+  fel: ['Om något går fel', () => `
+  <dl><dt>Nyckeln gäller inte längre</dt><dd>Skapa en ny nyckel. Välj Koppla från, klistra in den nya och tryck på Anslut.</dd><dt>Nyckeln saknar skrivrätt</dt><dd>Öppna nyckeln på GitHub och ändra Contents till Read and write.</dd><dt>Repositoryt hittades inte</dt><dd>Kontrollera att du har skrivit namnet rätt och att nyckeln gäller för det.</dd><dt>Repositoryt är publikt</dt><dd>Gör det privat på GitHub. Appen skickar inget förrän det är gjort.</dd><dt>Ingen kontakt med GitHub</dt><dd>Kontrollera internet. Appen försöker igen själv.</dd><dt>Bilder saknas på en enhet</dt><dd>Kontrollera att alla enheter har samma version. Den står längst ner på sidan Backup och synk. Tryck sedan på Synka nu, först på enheten som har bilderna.</dd><dt>Appen behöver tillåtelse att spara i mappen igen</dt><dd>Tryck på Tillåt och välj Tillåt vid varje besök.</dd></dl>`],
+};
+function viewHelp(topic) {
+  const open = HELP[topic] ? topic : 'github';
+  app.innerHTML = `<div class="panel guide help"><h1>Hjälp</h1>${Object.entries(HELP).map(([k, [t, html]]) => `<details id="h-${k}"${k === open ? ' open' : ''}><summary><h2>${t}</h2></summary><div>${html()}</div></details>`).join('')}
+  <p>Tips om hur du fotar maten finns i <a href="#/foto">Fotoguiden</a>.</p></div>`;
+}
+
+
 /* ---------- Sync and backup through a private GitHub repository ---------- */
 // recept/<id>.json holds the text, foto/<id>.<ext> the photo. The token stays in this browser and is only sent to api.github.com.
 const GH = 'https://api.github.com/repos/';
@@ -661,7 +786,7 @@ async function push({r, photo, pics}, texts, photos) {
 let running = false, again = false, retry, lastSync = 0;
 // Two-way sync. full = read every recipe on GitHub again, also those that look unchanged. Returns how many recipes changed here.
 async function backup(full = false) {
-  if (!ghOn()) return 0;
+  if (!ghOn()) { folderBackup(); return 0; }
   if (running) { again = true; return 0; }
   running = true; clearTimeout(retry); showStatus();
   const changed = new Set();
@@ -720,7 +845,7 @@ async function backup(full = false) {
     if (!(e instanceof GhError)) console.error(e);
     retry = setTimeout(backup, 120000);
   }
-  running = false; lastSync = Date.now(); showStatus();
+  running = false; lastSync = Date.now(); showStatus(); folderBackup();
   if (changed.size) refreshView(changed);
   return changed.size;
 }
@@ -747,6 +872,7 @@ addEventListener('online', () => backup());
 function viewBackup() {
   const on = ghOn();
   app.innerHTML = `<div class="panel guide"><h1>Backup och synk</h1>
+  <p><a href="#/hjalp">Hjälp med backup och synk</a></p>
   <h2>Till fil</h2><p>Alla recept och foton sparas i en fil som du kan lägga på Drive, OneDrive eller datorn. Med filen kan du också flytta recepten till en annan enhet.</p>
   <p id="filestatus">${fileStatus()}</p>
   <div class="actions"><button type="button" class="btn main" id="exp">Spara till fil</button><label class="btn">Läs in från fil<input class="vh" type="file" id="imp"></label></div>
@@ -756,10 +882,11 @@ function viewBackup() {
   <div class="actions"><button class="btn main" id="now">Synka nu</button><button class="btn" id="off">Koppla från</button></div>
   <p>Appen synkar när du öppnar den och när du sparar. Har samma recept ändrats på två enheter gäller den senaste texten, och bilder från båda behålls.</p>` : `
   <p>Recept och bilder sparas i ett privat repository på GitHub och synkas mellan dina enheter.</p>
-  <ol><li>Öppna <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub och skapa en nyckel</a>.</li><li>Ge den ett namn och välj hur länge den ska gälla.</li><li>Under Repository access: välj Only select repositories och ditt backup-repository.</li><li>Under Permissions: lägg till Contents och välj Read and write.</li><li>Skapa nyckeln, kopiera den och klistra in den här.</li></ol>
+  <p><a href="#/hjalp/github">Så sätter du upp det, steg för steg</a></p>
   <form id="gh" autocomplete="off"><label class="field"><span>Repository</span><input name="repo" required value="${esc(getSet('ghRepo') || 'Pelsius/recept_backup')}" autocapitalize="none" spellcheck="false"></label>
   <label class="field"><span>Nyckel</span><input name="token" type="password" required autocomplete="off"><small>Sparas bara på den här enheten och skickas bara till GitHub.</small></label>
-  <p class="warn" id="ghmsg" role="status"></p><div class="actions"><button class="btn main">Anslut</button></div></form>`}<p><small>Version ${VERSION}</small></p></div>`;
+  <p class="warn" id="ghmsg" role="status"></p><div class="actions"><button class="btn main">Anslut</button></div></form>`}${folderHtml()}<p><small>Version ${VERSION}</small></p></div>`;
+  bindFolder();
   $('#exp').onclick = exportAll;
   $('#imp').onchange = e => e.target.files[0] && importFile(e.target.files[0]);
   if (on) {
@@ -952,10 +1079,20 @@ function toast(msg) {
 function ask(text, yes) {
   return new Promise(ok => {
     const d = document.createElement('dialog');
-    d.innerHTML = `<form method="dialog"><p>${esc(text)}</p><div class="actions"><button class="btn main" value="1">${esc(yes)}</button><button class="btn" value="">Avbryt</button></div></form>`;
+    d.innerHTML = `<form method="dialog"><p>${esc(text)}</p><div class="actions"><button class="btn main" value="1">${esc(yes)}</button><button class="btn" value="" autofocus>Avbryt</button></div></form>`;
     d.onclose = () => { ok(d.returnValue === '1'); d.remove(); };
     document.body.append(d); d.showModal();
   });
+}
+// Runs only after the button has been held; a short press shows the hint. Keyboard and screen reader go straight on, since the action asks first.
+const HOLD = 2000; // same time as the .holding animation
+function holdToRun(btn, hint, run) {
+  let timer = 0, done = false;
+  const stop = () => { clearTimeout(timer); btn.classList.remove('holding'); };
+  btn.onpointerdown = e => { if (e.button) return; done = false; btn.classList.add('holding'); timer = setTimeout(() => { done = true; stop(); navigator.vibrate?.(40); run(); }, HOLD); };
+  btn.onpointerup = btn.onpointerleave = btn.onpointercancel = stop;
+  btn.oncontextmenu = e => e.preventDefault(); // a long touch would open the menu
+  btn.onclick = e => { if (e.detail === 0) run(); else if (!done) toast(hint); };
 }
 const pos = r => `object-position:${+(r.fx ?? 50)}% ${+(r.fy ?? 50)}%`;
 const NOPIC = `<svg class="nopic" viewBox="0 0 80 80" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><circle cx="40" cy="40" r="17"/><path d="M40 23c8-8 8-15 0-23-8 8-8 15 0 23zm0 34c8 8 8 15 0 23-8-8-8-15 0-23zM23 40c-8-8-15-8-23 0 8 8 15 8 23 0zm34 0c8-8 15-8 23 0-8 8-15 8-23 0z"/><path d="M0 14A14 14 0 0 0 14 0M66 0a14 14 0 0 0 14 14M80 66a14 14 0 0 0-14 14M14 80A14 14 0 0 0 0 66"/></g><circle cx="40" cy="40" r="6" fill="currentColor"/></svg>`;
@@ -1000,7 +1137,7 @@ function viewList() {
   <button type="button" id="showf" aria-expanded="${showFilters}" aria-controls="filters"></button>
   <div class="filters" id="filters">${[...Object.keys(GROUPS), OWN].filter(g => n[g]).map(g => drop(g, (g === 'Måltid' ? GROUPS[g] : Object.keys(n[g]).sort(sv.compare)).map(t => [t, `${t} (${n[g][t]})`]), filter[g] || [])).join('')}${drop(AVOID, ALLERGEN_NAMES.map(a => [a, a]), avoid)}<button type="button" id="clear">Rensa</button><button type="button" id="hitsbtn"></button></div><p id="avoidinfo">Döljer recept där allergenen hittats i ingredienslistan. Sökningen kan missa något, så läs alltid förpackningen.</p></section>
   <div id="hits" aria-live="polite">${listHtml()}</div>
-  <footer class="foot"><p>${ghOn() ? `<span class="bstat">${statusHtml()}</span>` : backupText()}</p></footer>`;
+  <footer class="foot"><p>${ghOn() ? `<span class="bstat">${statusHtml()}</span>` : backupText()}</p>${folder ? `<p class="fstat">${folderStatus()}</p>` : ''}</footer>`;
   const upd = () => { $('#hits').innerHTML = listHtml(); $('#clear').hidden = !query && !avoid.length && !Object.keys(filter).length; $('#avoidinfo').hidden = !avoid.length;
     $('#hitsbtn').textContent = `Visa ${$$('.card').length} recept`;
     const n = Object.values(filter).flat().length + avoid.length;
@@ -1029,10 +1166,9 @@ function viewList() {
 /* ---------- Backup ---------- */
 async function exportAll() {
   const out = [];
-  for (const r of recipes.values()) out.push({...r, photo: await getPhoto(r.id) || null, stepPhotos: await loadPics(r)});
+  for (const r of recipes.values()) out.push(await exportRecipe(r));
   const url = URL.createObjectURL(new Blob([JSON.stringify({app: 'mina-recept', v: 1, recipes: out})], {type: 'application/json'}));
-  const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(x => String(x).padStart(2, '0')).join('-');
-  Object.assign(document.createElement('a'), {href: url, download: `recept-${day}.json`}).click();
+  Object.assign(document.createElement('a'), {href: url, download: `recept-${today()}.json`}).click();
   setTimeout(() => URL.revokeObjectURL(url), 10000);
   putSet('backup', Date.now()); viewBackup();
 }
@@ -1078,7 +1214,7 @@ async function viewRecipe(r) {
   <div class="photo">${photo ? `<img src="${esc(photo)}" alt="${esc(r.title)}" style="${pos(r)}">` : ''}</div>
   <div class="head"><h1>${esc(r.title)}</h1>${r.lead ? `<p class="lead">${esc(r.lead)}</p>` : ''}${metaHtml(r)}
   <div class="tags">${tagsOf(r).map(t => `<button type="button" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>
-  <div class="actions tools"><a class="btn main" href="#/r/${r.id}/skriv-ut">${ICONS.print}Skriv ut</a><a class="btn" href="#/r/${r.id}/redigera">${ICONS.edit}Redigera</a><button class="btn" id="del">${ICONS.del}Ta bort</button></div></div>
+  <div class="actions tools"><a class="btn main" href="#/r/${r.id}/skriv-ut" aria-label="Skriv ut" title="Skriv ut">${ICONS.print}</a><a class="btn" href="#/r/${r.id}/redigera" aria-label="Redigera" title="Redigera">${ICONS.edit}</a><button type="button" class="btn" id="del" aria-label="Radera" title="Håll inne för att radera">${ICONS.del}</button></div></div>
   <section class="ing"><h2>Ingredienser</h2>${+r.portions ? `<div class="portions"><button type="button" data-d="-1" aria-label="Färre portioner">−</button><output></output><button type="button" data-d="1" aria-label="Fler portioner">+</button><button type="button" id="resetp" aria-label="Återställ till ${+r.portions} portioner" title="Återställ till ${+r.portions} portioner">${ICONS.reset}</button></div>` : ''}<div id="ing"></div>${allergyHtml(r)}</section>
   <section class="steps"><h2>Gör så här</h2>${stepsHtml(r, pics)}${tipsHtml(r)}${srcHtml(r)}</section></article>`;
   const upd = () => {
@@ -1089,10 +1225,10 @@ async function viewRecipe(r) {
   if ($('#resetp')) $('#resetp').onclick = () => { delete chosen[r.id]; upd(); $('.portions [data-d="1"]').focus(); }; // the button hides itself, so move focus
   $$('.portions [data-d]').forEach(b => b.onclick = () => { chosen[r.id] = Math.max(1, portionsOf(r) + +b.dataset.d); upd(); });
   $('.tags').onclick = e => { const t = e.target.dataset.t; if (t) { query = ''; filter = {[groupOf(t)]: [t]}; avoid = []; location.hash = '#/'; } };
-  $('#del').onclick = async () => {
-    if (!await ask(`Ta bort ”${r.title}”? Det går inte att ångra.`, 'Ta bort')) return;
-    await remove(r.id); forget(r.id); location.hash = '#/'; toast('Receptet är borttaget.');
-  };
+  holdToRun($('#del'), 'Håll inne papperskorgen i två sekunder för att radera.', async () => {
+    if (!await ask(`Radera ”${r.title}”?${ghOn() ? ' Receptet tas bort på alla dina enheter.' : ' Det går inte att ångra.'}`, 'Radera')) return;
+    await remove(r.id); forget(r.id); location.hash = '#/'; toast('Receptet är raderat.');
+  });
 }
 
 /* ---------- View: print ---------- */
@@ -1378,15 +1514,16 @@ async function route() {
   }
   here = location.hash;
   const [a, id, sub] = here.slice(2).split('/'), r = recipes.get(id);
-  const tab = ['ny', 'foto', 'backup'].includes(a) ? a : '';
+  const tab = ['ny', 'foto', 'backup', 'hjalp'].includes(a) ? a : '';
   $$('[data-tab]').forEach(t => t.dataset.tab === tab ? t.setAttribute('aria-current', 'page') : t.removeAttribute('aria-current'));
   document.title = r ? r.title : 'Mina recept'; // also the suggested PDF name
   if (a === 'ny') await viewEdit();
   else if (a === 'foto') viewGuide();
   else if (a === 'backup') viewBackup();
+  else if (a === 'hjalp') viewHelp(id);
   else if (a === 'r' && r) await (sub === 'redigera' ? viewEdit(r) : sub === 'skriv-ut' ? viewPrint(r) : viewRecipe(r));
   else viewList();
-  scrollTo(0, 0);
+  if (a === 'hjalp' && HELP[id]) $(`#h-${id}`).scrollIntoView(); else scrollTo(0, 0);
 }
 // Close open filter lists on outside click or Escape
 document.addEventListener('click', e => $$('.filters details[open], .pop[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; }));
@@ -1411,6 +1548,7 @@ addEventListener('keydown', e => {
   navigator.storage?.persist?.().catch(() => {}); // ask the browser not to evict the recipes
   // Continue on an unfinished recipe after the app was closed
   if (!location.hash) try { const d = JSON.parse(getSet('draft')); if (d) history.replaceState(null, '', d.hash); } catch {}
+  await loadFolder();
   route(); backup();
   if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
