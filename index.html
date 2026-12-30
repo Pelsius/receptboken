@@ -180,14 +180,20 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 #tagbox>span{color:var(--muted)}
 .addtag{display:flex;gap:10px;max-width:460px}
 .addtag .btn{flex:none}
-.crops{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end}
-.crops figure{margin:0}
-.crops figcaption{font-size:.95rem;color:var(--muted);margin-top:4px}
-.crops .c{height:120px;max-width:100%;overflow:hidden;border-radius:12px}
-/* The whole photo, large enough to hit with a thumb */
-.crops figure:has(.orig){flex:1 0 100%}
-.crops .orig{position:relative;width:min(100%,calc(60vh*var(--ar)));height:auto;border-radius:18px;cursor:crosshair}
-.crops .dot{position:absolute;width:40px;height:40px;margin:-20px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000;pointer-events:none}
+/* Photo editor: whole photo beside or above the previews */
+.cropbox{display:flex;flex-wrap:wrap;gap:20px;align-items:flex-start}
+.stage{position:relative;flex:none;width:min(100%,calc(72vh*var(--ar)));overflow:hidden;border-radius:18px;cursor:crosshair}
+.stage .dot{position:absolute;width:40px;height:40px;margin:-20px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000;pointer-events:none}
+.stage .frame{position:absolute;border:3px solid #fff;border-radius:6px;outline:2px solid #000;box-shadow:0 0 0 9999px #000a;cursor:move;touch-action:none}
+.side{flex:1 1 300px;min-width:0;display:grid;gap:14px}
+.previews{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.previews button{display:grid;gap:6px;padding:8px;border:2px solid var(--line);border-radius:16px;background:none;text-align:left;cursor:pointer}
+.previews button[aria-pressed=true]{border-color:var(--accent);background:var(--tint);box-shadow:0 0 0 2px var(--accent)}
+.previews .all{flex:1 0 100%;min-height:46px;padding-inline:16px;align-content:center;font-weight:600}
+.previews .c{position:relative;display:block;height:104px;overflow:hidden;border-radius:10px}
+.previews .cap{font-size:.9375rem}
+.cut-img{position:absolute;max-width:none;object-fit:fill}
+.blur{position:absolute;inset:0;object-fit:cover;filter:blur(14px);scale:1.25}
 .range{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;max-width:460px;margin-top:8px}
 .warn:not(:empty){padding:12px 16px;border-radius:var(--r);background:color-mix(in srgb,var(--sun) 24%,var(--surface));border:1.5px solid var(--sun);font-weight:600}
 .warn:not(:empty)::before{content:"Obs! "}
@@ -267,7 +273,7 @@ dialog p{margin-bottom:18px}
 .sheet h3{font-size:1em;font-weight:700;margin:3mm 0 1mm;break-after:avoid}
 .sheet .lead{font-size:1.08em}
 .sheet .meta{color:#000;font-weight:600;gap:0 6mm}
-.sheet .photo{overflow:hidden;border-radius:5mm}
+.sheet .photo{position:relative;overflow:hidden;border-radius:5mm}
 .sheet .ing li{display:grid;grid-template-columns:4.6em 1fr;gap:2mm;padding:.9mm 0;border-bottom:.2mm solid #bbb;break-inside:avoid}
 .sheet .q{font-weight:700}
 .sheet .steps li{padding:0 0 2.2mm;max-width:none;break-inside:avoid;grid-template-columns:1.9em 1fr}
@@ -333,7 +339,7 @@ dialog p{margin-bottom:18px}
 <main class="wrap"><div id="app"></div></main>
 <nav class="tabbar" aria-label="Huvudmeny"><a href="#/" data-tab=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0 0 4h14v-4M9 8h7"/></svg><span>Recept</span></a><a href="#/ny" data-tab="ny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nytt</span></a></nav>
 <script>
-const VERSION = '2026-12-30 01:41';
+const VERSION = '2026-12-30 01:58';
 /* ---------- Automatic tags ---------- */
 // Tags we know about, by filter group; anything else is the user's own
 const GROUPS = {
@@ -449,6 +455,80 @@ function allergyHtml(r) {
   return `<div class="allergy"><h3>Allergener</h3><p>${a.length ? `Innehåller <strong>${a.join(', ').toLocaleLowerCase('sv')}</strong>.` : 'Inga hittades i ingredienslistan, men receptet kan ändå innehålla allergener.'}</p>${check.length ? `<p>Kan innehålla fler: ${check.map(esc).join(', ')}.</p>` : ''}<p>Tolkat ur texten. Läs alltid förpackningen.</p></div>`;
 }
 
+/* ---------- Photo cropping ---------- */
+// recipe.crops[layout] = {x, y, z}: position 0-100 and zoom, 1 = fill the box, less = more of the photo. Without it the common focus point is used.
+const cropOf = (r, l) => r.crops?.[l] || {x: r.fx ?? 50, y: r.fy ?? 50, z: 1};
+const minZoom = (r, l) => { const k = r.pw / r.ph * l.h / l.w; return Math.min(k, 1 / k); }; // the whole photo is visible
+// Photo size and offset in percent of the box; a side that does not fill the box is centred
+function fitPhoto(r, l, {x, y, z}) {
+  const k = r.pw / r.ph * l.h / l.w, w = Math.max(k, 1) * z * 100, h = Math.max(1 / k, 1) * z * 100;
+  const at = (size, p) => (100 - size) * (size < 100 ? 50 : p) / 100;
+  return {w, h, left: at(w, x), top: at(h, y)};
+}
+function cropHtml(r, key, src) {
+  if (!r.pw || !r.ph) return `<img src="${esc(src)}" alt="" style="${pos(r)}">`;
+  const f = fitPhoto(r, LAYOUTS[key], cropOf(r, key)), n = v => v.toFixed(2) + '%';
+  const fill = f.w < 99.9 || f.h < 99.9 ? `<img class="blur" src="${esc(src)}" alt="">` : ''; // soft copy behind a photo that does not fill the box
+  return `${fill}<img class="cut-img" src="${esc(src)}" alt="" style="width:${n(f.w)};height:${n(f.h)};left:${n(f.left)};top:${n(f.top)}">`;
+}
+function cleanCrops(c) { // imported data
+  const out = {}, num = (v, a, b, d) => Number.isFinite(+v) ? Math.min(b, Math.max(a, +v)) : d;
+  for (const l in LAYOUTS) if (LAYOUTS[l].w && c?.[l]) out[l] = {x: num(c[l].x, 0, 100, 50), y: num(c[l].y, 0, 100, 50), z: num(c[l].z, .1, 4, 1)};
+  return out;
+}
+// Layouts where the visible part of the photo prints below 200 dpi
+const blurry = r => Object.entries(LAYOUTS).filter(([k, l]) => l.w && r.pw * 100 / fitPhoto(r, l, cropOf(r, k)).w / (l.w / 25.4) < 200).map(([, l]) => l.name);
+
+// Editor: d holds fx, fy, crops, pw and ph and is changed in place
+function cropEditor(box, d, photo, changed, warn) {
+  let aim = ''; // '' = common focus point, otherwise a layout
+  const keys = Object.keys(LAYOUTS).filter(k => LAYOUTS[k].w);
+  const get = () => aim ? cropOf(d, aim) : {x: d.fx, y: d.fy, z: 1};
+  const set = v => {
+    const c = {...get(), ...v}, lim = n => Math.min(100, Math.max(0, Math.round(n * 10) / 10));
+    if (aim) d.crops[aim] = {x: lim(c.x), y: lim(c.y), z: c.z}; else { d.fx = lim(c.x); d.fy = lim(c.y); }
+    changed(); draw();
+  };
+  box.innerHTML = `<div class="cropbox"><div class="stage orig" style="aspect-ratio:${d.pw}/${d.ph};--ar:${d.pw}/${d.ph}"><img src="${esc(photo)}" alt="Hela fotot"><span class="dot"></span><span class="frame"></span></div>
+    <div class="side"><p id="cropsay"></p><div class="previews"><button type="button" data-l="" class="all">Alla layouter</button>${keys.map(k => `<button type="button" data-l="${k}"><span class="c" style="aspect-ratio:${LAYOUTS[k].w}/${LAYOUTS[k].h}"></span><span class="cap"></span></button>`).join('')}</div>
+    <div class="range"><label for="fz">Zooma</label><input type="range" id="fz" max="300" step="1"><label for="fx">Flytta i sidled</label><input type="range" id="fx" min="0" max="100"><label for="fy">Flytta i höjdled</label><input type="range" id="fy" min="0" max="100"></div>
+    <div class="actions"><button type="button" class="btn" id="whole">Visa hela fotot</button><button type="button" class="btn" id="cropreset">Återställ</button></div></div></div>`;
+  const stage = $('.stage', box), frame = $('.frame', box);
+  const win = () => { const f = fitPhoto(d, LAYOUTS[aim], get()); return {w: Math.min(100, 1e4 / f.w), h: Math.min(100, 1e4 / f.h)}; }; // visible part in percent of the photo
+  function draw() {
+    const c = get(), l = LAYOUTS[aim];
+    $('.dot', box).hidden = !!aim; frame.hidden = !aim;
+    Object.assign($('.dot', box).style, {left: c.x + '%', top: c.y + '%'});
+    if (aim) { const v = win(); Object.assign(frame.style, {width: v.w + '%', height: v.h + '%', left: (100 - v.w) * c.x / 100 + '%', top: (100 - v.h) * c.y / 100 + '%'}); }
+    $('#cropsay').textContent = aim ? `Dra i ramen för att välja vad som syns i ${l.name}.` : 'Klicka på det viktigaste i fotot. Välj en layout för att justera den för sig.';
+    $$('.previews button', box).forEach(b => {
+      const k = b.dataset.l; b.setAttribute('aria-pressed', k === aim); if (!k) return;
+      $('.c', b).innerHTML = cropHtml(d, k, photo); $('.cap', b).textContent = LAYOUTS[k].name + (d.crops[k] ? ', egen' : '');
+    });
+    $$('.range :is([for=fz],#fz)', box).forEach(e => e.hidden = !aim); $('#whole').hidden = !aim; $('#cropreset').hidden = !d.crops[aim];
+    if (aim) { $('#fz').min = Math.floor(minZoom(d, l) * 100); $('#fz').value = c.z * 100; }
+    $('#fx').value = c.x; $('#fy').value = c.y;
+    $('#fx').disabled = !!aim && win().w > 99.9; $('#fy').disabled = !!aim && win().h > 99.9;
+    const low = blurry(d);
+    warn(low.length ? `Fotot har låg upplösning och kan bli suddigt i: ${low.join(', ')}.` : '');
+  }
+  const point = e => { const b = stage.getBoundingClientRect(); return {x: (e.clientX - b.left) / b.width * 100, y: (e.clientY - b.top) / b.height * 100}; };
+  // Position that puts the middle of the frame at a point
+  const centre = p => { const v = win(), to = (c, s) => s > 99.9 ? 50 : (c - s / 2) / (100 - s) * 100; return {x: to(p.x, v.w), y: to(p.y, v.h)}; };
+  let grab = null;
+  stage.onclick = e => { if (e.target !== frame) set(aim ? centre(point(e)) : point(e)); };
+  frame.onpointerdown = e => { const p = point(e), v = win(), c = get(); grab = {x: p.x - ((100 - v.w) * c.x / 100 + v.w / 2), y: p.y - ((100 - v.h) * c.y / 100 + v.h / 2)}; frame.setPointerCapture(e.pointerId); };
+  frame.onpointermove = e => { if (grab) { const p = point(e); set(centre({x: p.x - grab.x, y: p.y - grab.y})); } };
+  frame.onpointerup = frame.onpointercancel = () => { grab = null; };
+  $('.previews', box).onclick = e => { const b = e.target.closest('button'); if (b) { aim = b.dataset.l; draw(); } };
+  $('#fx').oninput = e => set({x: +e.target.value}); $('#fy').oninput = e => set({y: +e.target.value});
+  $('#fz').oninput = e => set({z: Math.max(minZoom(d, LAYOUTS[aim]), e.target.value / 100)});
+  $('#whole').onclick = () => set({z: minZoom(d, LAYOUTS[aim])});
+  $('#cropreset').onclick = () => { delete d.crops[aim]; changed(); draw(); $(`.previews [data-l=${aim}]`, box).focus(); };
+  draw();
+}
+
+
 /* ---------- Step pictures ---------- */
 // recipe.stepPics has one entry per step: a picture id or null. The pictures are stored as "<recipe id>.<picture id>".
 const isStep = s => !!s.trim() && !s.trim().endsWith(':'); // same rule as groups()
@@ -553,7 +633,7 @@ async function remoteCopy(x) {
 // Keep the text of a, and fill in pictures it lacks from b. Step pictures follow the text of the step.
 function withPictures(a, b) {
   const r = {...a.r}, out = {r, photo: a.photo, pics: {...a.pics}, added: false};
-  if (!a.photo && b.photo) { for (const k of ['fx', 'fy', 'pw', 'ph', 'thumb']) r[k] = b.r[k]; out.photo = b.photo; out.added = true; }
+  if (!a.photo && b.photo) { for (const k of ['fx', 'fy', 'crops', 'pw', 'ph', 'thumb']) r[k] = b.r[k]; out.photo = b.photo; out.added = true; }
   const steps = x => groups(x.steps).flatMap(g => g.items), mine = steps(a.r), theirs = steps(b.r), used = new Set(picIds(a.r));
   r.stepPics = mine.map((t, i) => {
     const own = a.r.stepPics?.[i]; if (own && a.pics[own]) return own;
@@ -962,6 +1042,7 @@ function cleanRecipe(x) {
   const r = {id: x.id, updated: +x.updated || 0, thumb: imgUrl(x.thumb)};
   for (const k of ['title', 'lead', 'tags', 'ingredients', 'steps', 'tips', 'source']) r[k] = String(x[k] ?? '');
   for (const k of ['portions', 'time', 'fx', 'fy', 'pw', 'ph']) r[k] = Number.isFinite(+x[k]) ? +x[k] : 0;
+  r.crops = cleanCrops(x.crops);
   if (x.noTags !== undefined) r.noTags = String(x.noTags);
   for (const k of ['algAdd', 'algOff']) r[k] = splitTags(x[k]).filter(a => ALLERGENS[a]).join(', ');
   return upgradeTags(r);
@@ -1022,7 +1103,7 @@ const LAYOUTS = {
 };
 const MM = 96 / 25.4, PAGE = 267; // printable height in mm
 function sheetHtml(r, l, photo, pics) {
-  const pic = photo && LAYOUTS[l].w ? `<div class="photo"><img src="${esc(photo)}" alt="" style="${pos(r)}"></div>` : '';
+  const pic = photo && LAYOUTS[l].w ? `<div class="photo">${cropHtml(r, l, photo)}</div>` : '';
   const head = `<div class="head"><h1>${esc(r.title)}</h1>${r.lead ? `<p class="lead">${esc(r.lead)}</p>` : ''}${metaHtml(r, portionsOf(r))}</div>`;
   const cols = l === 'kompakt' || l === 'stor';
   const ing = `<section class="ing"><h2>Ingredienser</h2><div class="${cols ? 'cols' : ''}">${ingHtml(r, (q, t) => `<li><span class="q">${q}</span><span>${t}</span></li>`)}</div>${allergyHtml(r)}</section>`;
@@ -1084,15 +1165,13 @@ function resize(img, max, q) {
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
   return {data: c.toDataURL('image/jpeg', q), w: c.width, h: c.height};
 }
-// Layouts where the cropped photo prints below 200 dpi
-const blurry = (w, h) => Object.values(LAYOUTS).filter(l => l.w && Math.min(w, h * l.w / l.h) / (l.w / 25.4) < 200).map(l => l.name);
 
 /* ---------- View: editor ---------- */
 let dirty = false;
 async function viewEdit(r) {
   const isNew = !r;
   r = r || {id: newId(), portions: 4, fx: 50, fy: 50};
-  let photo = isNew ? null : await getPhoto(r.id), change, d = {fx: r.fx ?? 50, fy: r.fy ?? 50, pw: r.pw, ph: r.ph, thumb: r.thumb};
+  let photo = isNew ? null : await getPhoto(r.id), change, d = {fx: r.fx ?? 50, fy: r.fy ?? 50, crops: structuredClone(r.crops || {}), pw: r.pw, ph: r.ph, thumb: r.thumb};
   app.innerHTML = `<form class="panel" autocomplete="off"><h1>${isNew ? 'Nytt recept' : 'Redigera recept'}</h1>
   <label class="field"><span>Namn</span><input name="title" required maxlength="120" value="${esc(r.title)}"></label>
   <label class="field"><span>Kort beskrivning</span><input name="lead" maxlength="240" value="${esc(r.lead)}"></label>
@@ -1152,22 +1231,9 @@ async function viewEdit(r) {
     if (failed) $('#stepmsg').textContent = 'Bilden gick inte att läsa. Spara den som JPG och försök igen.';
   };
   drawSteps(); $('#steppics').open = lines.some(l => l.pic);
-  const place = () => {
-    $$('#crop img').forEach(i => i.style.objectPosition = `${d.fx}% ${d.fy}%`);
-    Object.assign($('.dot').style, {left: d.fx + '%', top: d.fy + '%'});
-    $('#fx').value = d.fx; $('#fy').value = d.fy;
-  };
   const crop = () => {
     $('#nophoto').hidden = !photo; $('#pw').textContent = '';
-    if (!photo) return $('#crop').innerHTML = '';
-    const b = blurry(d.pw, d.ph);
-    if (b.length) $('#pw').textContent = `Fotot har låg upplösning och kan bli suddigt i: ${b.join(', ')}.`;
-    const fig = (ar, n, extra = '') => `<figure><div class="c ${extra && 'orig'}" style="aspect-ratio:${ar};--ar:${ar}"><img src="${esc(photo)}" alt="">${extra}</div><figcaption>${n}</figcaption></figure>`;
-    $('#crop').innerHTML = `<div class="crops">${fig(`${d.pw}/${d.ph}`, 'Klicka på det viktigaste', '<span class="dot"></span>')}${Object.values(LAYOUTS).filter(l => l.w).map(l => fig(`${l.w}/${l.h}`, l.name)).join('')}</div>
-    <div class="range"><label for="fx">Flytta i sidled</label><input type="range" id="fx" min="0" max="100"><label for="fy">Flytta i höjdled</label><input type="range" id="fy" min="0" max="100"></div>`;
-    $('.orig').onclick = e => { const b = $('.orig').getBoundingClientRect(); d.fx = Math.round((e.clientX - b.left) / b.width * 100); d.fy = Math.round((e.clientY - b.top) / b.height * 100); touch(); place(); };
-    $('#fx').oninput = $('#fy').oninput = () => { d.fx = +$('#fx').value; d.fy = +$('#fy').value; place(); };
-    place();
+    if (photo) cropEditor($('#crop'), d, photo, touch, t => { $('#pw').textContent = t; }); else $('#crop').innerHTML = '';
   };
   crop();
   // Tags: automatic ones follow the text, own ones stay until removed
@@ -1219,12 +1285,12 @@ async function viewEdit(r) {
     try {
       const img = await loadImg(url), big = resize(img, 2400, .86);
       photo = change = big.data;
-      d = {fx: 50, fy: 50, pw: big.w, ph: big.h, thumb: resize(img, 900, .8).data};
+      d = {fx: 50, fy: 50, crops: {}, pw: big.w, ph: big.h, thumb: resize(img, 900, .8).data};
       touch(); crop();
     } catch { $('#pw').textContent = 'Fotot gick inte att läsa. Spara det som JPG och försök igen.'; }
     URL.revokeObjectURL(url); e.target.value = '';
   };
-  $('#nophoto').onclick = () => { photo = change = null; d = {fx: 50, fy: 50, pw: 0, ph: 0, thumb: null}; touch(); crop(); };
+  $('#nophoto').onclick = () => { photo = change = null; d = {fx: 50, fy: 50, crops: {}, pw: 0, ph: 0, thumb: null}; touch(); crop(); };
   if (draft) { dirty = true; toast('Ditt osparade recept är återställt. Lägg till nya bilder igen om de saknas.'); }
   form.onsubmit = async e => {
     e.preventDefault();
@@ -1261,7 +1327,7 @@ function viewGuide() {
   <h2>I mobilen</h2><ul><li>Håll mobilen liggande och välj 4:3, inte 16:9.</li><li>Slå på rutnätet i kamerans inställningar.</li><li>Ta ett steg bakåt och zooma till 2x. Då blir tallriken rund och inte utdragen.</li><li>Fota soppa, sås och pizza rakt uppifrån. Fota gratäng, burgare och bakverk i cirka 45 graders vinkel.</li></ul>
   <h2>Ljus och underlag för vitt papper</h2><ul><li>Fota vid ett fönster med ljuset från sidan. Släck taklampan och använd inte blixt.</li><li>Välj ett underlag med färg: trä, sten eller tyg. En vit duk flyter ihop med pappret.</li><li>Gör fotot lite ljusare än du tycker behövs på skärmen. Utskrifter blir ofta mörkare.</li><li>Skriv inte text i fotot. Den kan beskäras bort.</li></ul>
   <h2>Bilder till stegen</h2><p>Fota liggande i 4:3 och gå nära. Visa bara det som är svårt att beskriva, till exempel hur tjock såsen ska vara. Bilden skrivs ut ungefär 4 cm bred, så små detaljer syns inte. Två till fyra bilder per recept brukar räcka.</p>
-  <h2>Om maten hamnar fel</h2><p>Öppna receptet, välj Redigera och klicka på det viktigaste i fotot. Du ser direkt hur beskärningen blir i varje layout.</p></div>`;
+  <h2>Om fotot har ett annat format</h2><p>Stående foton och 16:9 går också bra. Välj Redigera och klicka på det viktigaste i fotot. Passar det inte i alla layouter väljer du en layout och drar i ramen eller zoomar. Med Visa hela fotot syns allt, och ytan runt om fylls med en suddig kopia.</p></div>`;
 }
 
 /* ---------- Appearance ---------- */
@@ -1344,7 +1410,16 @@ addEventListener('keydown', e => {
   // Continue on an unfinished recipe after the app was closed
   if (!location.hash) try { const d = JSON.parse(getSet('draft')); if (d) history.replaceState(null, '', d.hash); } catch {}
   route(); backup();
-  if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if ('serviceWorker' in navigator && document.querySelector('link[rel=manifest]')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.addEventListener('message', e => { // the worker has fetched a newer page
+      if (e.data !== 'ny version' || $('#newver')) return;
+      $('#app').insertAdjacentHTML('beforebegin', '<p class="notice" id="newver">Det finns en ny version av appen. <button class="btn main">Uppdatera</button></p>');
+      $('#newver button').onclick = () => location.reload();
+    });
+    navigator.serviceWorker.startMessages();
+    navigator.serviceWorker.controller?.postMessage('ny version?');
+  }
 })();
 
 </script></body></html>
