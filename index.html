@@ -8,18 +8,23 @@
 html{--display:Bahnschrift,"DIN Alternate","Avenir Next","Segoe UI",Roboto,system-ui,sans-serif;
   --body:"Segoe UI Variable Text","Segoe UI",-apple-system,"SF Pro Text",Roboto,"Helvetica Neue",Arial,sans-serif;
   --r:14px;--R:28px;
-  --bg:#edf2f6;--surface:#fff;--ink:#0d2231;--muted:#465b6b;--line:#8195a3;--soft:#d5e0e8;
+  --bg:#edf2f6;--surface:#fff;--ink:#0d2231;--muted:#465b6b;--line:#768a98;--soft:#d5e0e8;
   --accent:#00587a;--on:#fff;--tint:#dff0fa;--band:#00587a;--band-ink:#fff;--sun:#ffc247;--sun-ink:#1f1600}
 html[data-mode=dark]{color-scheme:dark;
-  --bg:#0a1721;--surface:#142734;--ink:#e9f2f8;--muted:#a9bfce;--line:#6b8496;--soft:#294152;
-  --accent:#6bcbff;--on:#04202f;--tint:#1f3c4f;--band:#10405a;--band-ink:#fff}
+  --bg:#0a1721;--surface:#183041;--ink:#e9f2f8;--muted:#a9bfce;--line:#6b8496;--soft:#30495b;
+  --accent:#6bcbff;--on:#04202f;--tint:#24455a;--band:#10405a;--band-ink:#fff}
 /* Named themes, same colours as in the metadata app */
 html[data-theme=sunrise]{--bg:#fbe6ec;--surface:#fffafb;--ink:#2c1d22;--muted:#644a53;--line:#a07985;--soft:#e8c7d1;--accent:#a93456;--on:#fff;--tint:#f5d9e2;--band:#a93456;--band-ink:#fff}
-html[data-theme=morning]{--bg:#e0eed6;--surface:#f6fbf2;--ink:#1b2817;--muted:#465a3e;--line:#7a916c;--soft:#b8d0a8;--accent:#2f6b3f;--on:#fff;--tint:#d3e5c6;--band:#2f6b3f;--band-ink:#fff}
-html[data-theme=midday]{--bg:#e3f0fa;--surface:#fbfdff;--ink:#14202d;--muted:#475a6b;--line:#758da2;--soft:#b9d3e8;--accent:#0a5a99;--on:#fff;--tint:#d3e6f5;--band:#0a5a99;--band-ink:#fff}
-html[data-theme=afternoon]{--bg:#f2dfc2;--surface:#fdf6ea;--ink:#2b1f12;--muted:#5a4630;--line:#98804f;--soft:#d9bf96;--accent:#8a4a12;--on:#fff;--tint:#ead2ae;--band:#8a4a12;--band-ink:#fff}
+html[data-theme=morning]{--bg:#e0eed6;--surface:#f6fbf2;--ink:#1b2817;--muted:#465a3e;--line:#73896a;--soft:#b8d0a8;--accent:#2f6b3f;--on:#fff;--tint:#d3e5c6;--band:#2f6b3f;--band-ink:#fff}
+html[data-theme=midday]{--bg:#e3f0fa;--surface:#fbfdff;--ink:#14202d;--muted:#475a6b;--line:#718a9f;--soft:#b9d3e8;--accent:#0a5a99;--on:#fff;--tint:#d3e6f5;--band:#0a5a99;--band-ink:#fff}
+html[data-theme=afternoon]{--bg:#f2dfc2;--surface:#fdf6ea;--ink:#2b1f12;--muted:#5a4630;--line:#917a4a;--soft:#d9bf96;--accent:#8a4a12;--on:#fff;--tint:#ead2ae;--band:#8a4a12;--band-ink:#fff}
 html[data-theme=sunset]{--bg:#19163a;--surface:#2a2558;--ink:#eeedfe;--muted:#b9b4e6;--line:#8079c4;--soft:#453e82;--accent:#afa9ec;--on:#1f1b42;--tint:#3b3573;--band:#342e66;--band-ink:#fff}
 html[data-theme=midnight]{--bg:#18191b;--surface:#2d2e31;--ink:#e8eaed;--muted:#bdc1c6;--line:#8f9298;--soft:#4a4c50;--accent:#fbbc04;--on:#202124;--tint:#3f4045;--band:#3a3b3f;--band-ink:#fff}
+/* Depth: a thin solid lower edge and a soft shadow, tinted by the theme */
+html{--edge:color-mix(in srgb,var(--line) 42%,var(--bg));--shade:color-mix(in srgb,var(--ink) 15%,transparent);
+  --rest:0 2px 0 var(--edge),0 6px 16px -4px var(--shade);--raised:0 3px 0 var(--edge),0 18px 32px -8px color-mix(in srgb,var(--ink) 30%,transparent)}
+/* Shadows barely show on dark, so the edge goes all the way round */
+html[data-mode=dark]{--edge:var(--soft);--shade:#0006;--rest:0 0 0 1px var(--edge),0 3px 0 var(--edge),0 8px 18px -4px var(--shade);--raised:0 0 0 1px var(--line),0 4px 0 var(--line),0 20px 34px -8px #000a}
 /* ---------- Base ---------- */
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -115,7 +120,13 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .filters button{min-height:48px;padding:8px 18px;border:2px solid currentColor;border-radius:var(--r);background:none;font-weight:600;cursor:pointer}
 .list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:20px}
 .card a{display:flex;flex-direction:column;height:100%;border-radius:22px;overflow:hidden;background:var(--surface);color:var(--ink);text-decoration:none}
-.card a:hover{outline:3px solid var(--accent)}
+.card a,.find,.panel,.recipe :is(.head,.ing,.steps){box-shadow:var(--rest)}
+.pop div,.filters details>div,dialog{box-shadow:var(--raised)}
+/* The photo zooms inside its frame and the card rises. The list item stays put, so the pointer never falls off */
+@media(prefers-reduced-motion:no-preference){.card a{transition:translate .25s ease-out,box-shadow .25s ease-out}.card .pic>*{transition:scale .45s ease-out}}
+@media(hover:hover){.card:hover a{translate:0 -4px;box-shadow:var(--raised)}.card:hover .pic>*{scale:1.07}}
+.card:has(:focus-visible) a{box-shadow:var(--raised)}
+@media(hover:none){.card a:active{translate:0 2px;box-shadow:0 0 0 1px var(--edge)}}
 .card .pic{aspect-ratio:4/3;overflow:hidden;background:var(--tint)}
 .nopic{width:100%;height:100%;padding:18%;color:var(--accent)}
 .card .txt{padding:16px 18px 20px}
@@ -359,7 +370,7 @@ dialog p{margin-bottom:18px}
 <main class="wrap"><div id="app"></div></main>
 <nav class="tabbar" aria-label="Huvudmeny"><a href="#/" data-tab=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0 0 4h14v-4M9 8h7"/></svg><span>Recept</span></a><a href="#/ny" data-tab="ny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nytt</span></a></nav>
 <script>
-const VERSION = '2026-12-30 12:33';
+const VERSION = '2026-12-30 12:45';
 /* ---------- Automatic tags ---------- */
 // Tags we know about, by filter group; anything else is the user's own
 const GROUPS = {
@@ -1478,7 +1489,7 @@ const THEMES = {
   morning: ['Morgon', 'light', HORIZON + 'M12 7v3M7 8l1.300 2.200M17 8l-1.300 2.200M7 22h10', '#e0eed6'],
   midday: ['Mitt på dagen', 'light', 'M12 6.500a5.500 5.500 0 1 0 0 11 5.500 5.500 0 0 0 0-11M12 10a2 2 0 1 0 0 4 2 2 0 0 0 0-4M12 1.500v2M12 20.500v2M1.500 12h2M20.500 12h2', '#e3f0fa'],
   afternoon: ['Eftermiddag', 'light', 'M9 20h8a3.500 3.500 0 0 0 .5-7 5 5 0 0 0-9.500-1A4 4 0 0 0 9 20zM4.500 12.500a4 4 0 0 1 6-5.300M8 2v1.800M2 8h1.800M3.800 3.800l1.200 1.200M12.200 3.800 11 5', '#f2dfc2'],
-  sunset: ['Solnedgång', 'dark', HORIZON + 'M12 3v6M9 6l3 3 3-3', '#1f1b42'],
+  sunset: ['Solnedgång', 'dark', HORIZON + 'M12 3v6M9 6l3 3 3-3', '#19163a'],
   dark: ['Mörkt', 'dark', MOON, '#0a1721'],
   midnight: ['Midnatt', 'dark', MOON + 'M17 2.500v4M15 4.500h4', '#18191b'],
 };
