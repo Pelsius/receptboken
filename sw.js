@@ -1,6 +1,6 @@
 // Offline support: answer from cache at once and refresh in the background
 const CACHE = 'receptboken-v1';
-const FILES = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-mask.png'];
+const FILES = ['./', 'manifest.webmanifest', 'book-192.png', 'book-512.png', 'book-mask.png'];
 let newer = Promise.resolve(false); // did the last page load fetch a newer page?
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); });
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
