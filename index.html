@@ -184,8 +184,10 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 .crops figure{margin:0}
 .crops figcaption{font-size:.95rem;color:var(--muted);margin-top:4px}
 .crops .c{height:120px;max-width:100%;overflow:hidden;border-radius:12px}
-.crops .orig{position:relative;cursor:crosshair}
-.crops .dot{position:absolute;width:22px;height:22px;margin:-11px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000;pointer-events:none}
+/* The whole photo, large enough to hit with a thumb */
+.crops figure:has(.orig){flex:1 0 100%}
+.crops .orig{position:relative;width:min(100%,calc(60vh*var(--ar)));height:auto;border-radius:18px;cursor:crosshair}
+.crops .dot{position:absolute;width:40px;height:40px;margin:-20px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #000;pointer-events:none}
 .range{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:center;max-width:460px;margin-top:8px}
 .warn:not(:empty){padding:12px 16px;border-radius:var(--r);background:color-mix(in srgb,var(--sun) 24%,var(--surface));border:1.5px solid var(--sun);font-weight:600}
 .warn:not(:empty)::before{content:"Obs! "}
@@ -331,6 +333,7 @@ dialog p{margin-bottom:18px}
 <main class="wrap"><div id="app"></div></main>
 <nav class="tabbar" aria-label="Huvudmeny"><a href="#/" data-tab=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0 0 4h14v-4M9 8h7"/></svg><span>Recept</span></a><a href="#/ny" data-tab="ny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nytt</span></a></nav>
 <script>
+const VERSION = '2026-12-30 01:41';
 /* ---------- Automatic tags ---------- */
 // Tags we know about, by filter group; anything else is the user's own
 const GROUPS = {
@@ -483,10 +486,10 @@ function alignLines(old, orphans, texts) {
   return {lines: out, orphans: [...free].filter(l => l.pic)};
 }
 
-/* ---------- Automatic backup to a private GitHub repository ---------- */
+/* ---------- Sync and backup through a private GitHub repository ---------- */
 // recept/<id>.json holds the text, foto/<id>.<ext> the photo. The token stays in this browser and is only sent to api.github.com.
 const GH = 'https://api.github.com/repos/';
-const ghState = () => { try { return {done: {}, gone: [], ...JSON.parse(getSet('ghState'))}; } catch { return {done: {}, gone: []}; } };
+const ghState = () => { try { return {done: {}, sha: {}, gone: [], ...JSON.parse(getSet('ghState'))}; } catch { return {done: {}, sha: {}, gone: []}; } };
 const saveState = s => putSet('ghState', JSON.stringify(s));
 const ghOn = () => !!(getSet('ghRepo') && getSet('ghToken'));
 class GhError extends Error {}
@@ -526,83 +529,134 @@ async function ghPut(path, bytes, sha, message) {
 const ghDelete = (path, sha, message) => gh('/contents/' + path, {method: 'DELETE', body: {message, sha}});
 
 const waiting = () => { const {done} = ghState(); return [...recipes.values()].filter(r => r.updated > 1 && done[r.id] !== r.updated); }; // untouched samples have updated = 1
-let running = false, again = false, retry;
-async function backup() {
-  if (!ghOn()) return;
-  if (running) { again = true; return; }
-  running = true; clearTimeout(retry); showStatus();
-  try {
-    do {
-      again = false;
-      const todo = waiting(), {gone} = ghState();
-      if (todo.length || gone.length) {
-        if (!(await gh('')).private) throw new GhError('Repositoryt är publikt, så inget skickas. Gör det privat på GitHub.');
-        const texts = await ghList('recept'), photos = await ghList('foto');
-        const old = id => [...photos.keys()].filter(p => p.startsWith(`foto/${id}.`));
-        for (const r of todo) {
-          const path = `recept/${r.id}.json`;
-          if (texts.has(path)) { // never overwrite a newer copy from another device
-            const there = await (await gh('/contents/' + path, {raw: true})).json().catch(() => null);
-            if (there?.updated > r.updated) { mark(r); continue; }
-          }
-          const photo = await getPhoto(r.id), pics = await loadPics(r), {thumb, ...text} = r,
-            ext = d => EXT[d.match(/^data:([^;,]+)/)?.[1]] || 'jpg';
-          text.foto = photo ? `foto/${r.id}.${ext(photo)}` : null;
-          text.stegfoton = {};
-          if (photo) await ghPut(text.foto, photoBytes(photo), photos.get(text.foto), `Foto: ${r.title}`); // photo first, so the text never points at nothing
-          for (const p in pics) { const file = text.stegfoton[p] = `foto/${r.id}.${p}.${ext(pics[p])}`; await ghPut(file, photoBytes(pics[p]), photos.get(file), `Stegbild: ${r.title}`); }
-          await ghPut(path, utf8(JSON.stringify(text, null, 1)), texts.get(path), `Recept: ${r.title}`);
-          for (const p of old(r.id)) if (p !== text.foto && !Object.values(text.stegfoton).includes(p)) await ghDelete(p, photos.get(p), `Tar bort gammalt foto: ${r.title}`);
-          mark(r);
-        }
-        for (const id of gone) { // only recipes deleted here are deleted there; git history keeps them
-          const path = `recept/${id}.json`;
-          if (!recipes.has(id)) { // it may have been imported again
-            if (texts.has(path)) await ghDelete(path, texts.get(path), 'Tar bort recept');
-            for (const p of old(id)) await ghDelete(p, photos.get(p), 'Tar bort foto');
-          }
-          const s = ghState(); s.gone = s.gone.filter(x => x !== id); saveState(s);
-        }
-      }
-    } while (again);
-    putSet('ghOk', Date.now()); delSet('ghErr');
-  } catch (e) {
-    putSet('ghErr', e instanceof GhError ? e.message : 'Backupen misslyckades. Appen försöker igen senare.');
-    if (!(e instanceof GhError)) console.error(e);
-    retry = setTimeout(backup, 120000);
-  }
-  running = false; showStatus();
-}
-const mark = r => { const s = ghState(); s.done[r.id] = r.updated; saveState(s); };
-function forget(id) { // remember a deletion until the backup has done it too
-  if (!ghOn()) return;
-  const s = ghState();
-  delete s.done[id]; s.gone.push(id); saveState(s); backup();
-}
+const textPath = id => `recept/${id}.json`;
+// done = version of each recipe at the last sync, sha = its file on GitHub at that time
+const mark = (id, updated, sha) => { const s = ghState(); s.done[id] = updated; s.sha[id] = sha; saveState(s); };
+const editing = id => location.hash.startsWith(`#/r/${id}/redigera`);
+const extOf = d => EXT[d.match(/^data:([^;,]+)/)?.[1]] || 'jpg';
+const localCopy = async r => ({r, photo: await getPhoto(r.id) || null, pics: await loadPics(r)});
 
 async function ghPhoto(path) { // null for a missing file or an unexpected path
   const f = typeof path === 'string' && /^foto\/[\w-]+(\.s\w+)?\.(jpg|png|webp|svg)$/.test(path) && await gh('/contents/' + path, {raw: true});
   return f ? `data:${mimeOf(path)};base64,` + toB64(new Uint8Array(await f.arrayBuffer())) : null;
 }
-async function restore() {
-  let n = 0;
-  for (const path of (await ghList('recept')).keys()) {
-    const x = await (await gh('/contents/' + path, {raw: true})).json().catch(() => null), r = cleanRecipe(x);
-    if (!r) continue;
-    const photo = await ghPhoto(x.foto), found = {};
-    if (photo) r.thumb = x.foto.endsWith('svg') ? photo : resize(await loadImg(photo), 900, .8).data;
-    for (const p of picIds(x)) found[p] = await ghPhoto(x.stegfoton?.[p]);
-    const {pics, list} = cleanPics(x.stepPics, p => found[p]);
-    r.stepPics = list;
-    await store(r, photo, pics); mark(r); n++;
-  }
-  return n;
+// Recipe with all its pictures; whole = false when a picture named in the text could not be found
+async function remoteCopy(x) {
+  const r = cleanRecipe(x); if (!r) return null;
+  const photo = await ghPhoto(x.foto), found = {};
+  if (photo) r.thumb = photo.startsWith('data:image/svg') ? photo : resize(await loadImg(photo), 900, .8).data;
+  for (const p of picIds(x)) found[p] = await ghPhoto(x.stegfoton?.[p]);
+  const {pics, list} = cleanPics(x.stepPics, p => found[p]);
+  r.stepPics = list;
+  return {r, photo, pics, whole: (!x.foto || !!photo) && Object.keys(pics).length === picIds(x).length};
 }
+// Keep the text of a, and fill in pictures it lacks from b. Step pictures follow the text of the step.
+function withPictures(a, b) {
+  const r = {...a.r}, out = {r, photo: a.photo, pics: {...a.pics}, added: false};
+  if (!a.photo && b.photo) { for (const k of ['fx', 'fy', 'pw', 'ph', 'thumb']) r[k] = b.r[k]; out.photo = b.photo; out.added = true; }
+  const steps = x => groups(x.steps).flatMap(g => g.items), mine = steps(a.r), theirs = steps(b.r), used = new Set(picIds(a.r));
+  r.stepPics = mine.map((t, i) => {
+    const own = a.r.stepPics?.[i]; if (own && a.pics[own]) return own;
+    let j = theirs[i] === t ? i : theirs.indexOf(t); if (j < 0 && mine.length === theirs.length) j = i;
+    const p = b.r.stepPics?.[j]; if (!p || !b.pics[p] || used.has(p)) return null;
+    used.add(p); out.pics[p] = b.pics[p]; out.added = true; return p;
+  });
+  return out;
+}
+async function push({r, photo, pics}, texts, photos) {
+  const path = textPath(r.id), {thumb, ...text} = r, old = [...photos.keys()].filter(p => p.startsWith(`foto/${r.id}.`));
+  text.foto = photo ? `foto/${r.id}.${extOf(photo)}` : null;
+  text.stegfoton = {};
+  if (photo) await ghPut(text.foto, photoBytes(photo), photos.get(text.foto), `Foto: ${r.title}`); // pictures first, so the text never points at nothing
+  for (const p in pics) { const file = text.stegfoton[p] = `foto/${r.id}.${p}.${extOf(pics[p])}`; await ghPut(file, photoBytes(pics[p]), photos.get(file), `Stegbild: ${r.title}`); }
+  const bytes = utf8(JSON.stringify(text, null, 1));
+  await ghPut(path, bytes, texts.get(path), `Recept: ${r.title}`);
+  mark(r.id, r.updated, await gitSha(bytes));
+  for (const p of old) if (p !== text.foto && !Object.values(text.stegfoton).includes(p)) await ghDelete(p, photos.get(p), `Tar bort gammalt foto: ${r.title}`);
+}
+
+let running = false, again = false, retry, lastSync = 0;
+// Two-way sync. full = read every recipe on GitHub again, also those that look unchanged. Returns how many recipes changed here.
+async function backup(full = false) {
+  if (!ghOn()) return 0;
+  if (running) { again = true; return 0; }
+  running = true; clearTimeout(retry); showStatus();
+  const changed = new Set();
+  try {
+    if (!(await gh('')).private) throw new GhError('Repositoryt är publikt, så inget skickas. Gör det privat på GitHub.');
+    do {
+      again = false;
+      const texts = await ghList('recept'), photos = await ghList('foto');
+      for (const id of ghState().gone) {
+        const path = textPath(id), s = ghState(), untouched = !s.sha[id] || s.sha[id] === texts.get(path);
+        if (!recipes.has(id) && texts.has(path) && untouched) { // a marker tells the other devices; git history keeps the recipe
+          const bytes = utf8(JSON.stringify({id, borttagen: true}));
+          await ghPut(path, bytes, texts.get(path), 'Tar bort recept'); texts.set(path, await gitSha(bytes));
+          for (const p of [...photos.keys()].filter(p => p.startsWith(`foto/${id}.`))) { await ghDelete(p, photos.get(p), 'Tar bort foto'); photos.delete(p); }
+        }
+        const n = ghState(); n.gone = n.gone.filter(x => x !== id); if (untouched) n.sha[id] = texts.get(path); else delete n.sha[id]; saveState(n);
+      }
+      const ids = new Set([...waiting().map(r => r.id), ...[...texts.keys()].map(p => p.match(/^recept\/([\w-]+)\.json$/)?.[1]).filter(Boolean)]);
+      for (const id of ids) {
+        const {done, sha} = ghState(), file = texts.get(textPath(id)), mine = recipes.get(id), base = done[id];
+        const edited = !!mine && mine.updated > 1 && base !== mine.updated;
+        if (!edited && !full && sha[id] === file) continue;
+        if (editing(id)) continue; // never change a recipe that is being edited; next sync takes it
+        const x = file && (full || sha[id] !== file) ? await (await gh('/contents/' + textPath(id), {raw: true})).json().catch(() => null) : null;
+        const same = () => recipes.get(id) === mine; // the user may save while pictures download
+        const keep = async c => { if (!same()) { again = true; return false; } await store(c.r, c.photo, c.pics); changed.add(id); return true; };
+        if (x?.borttagen) {
+          if (edited) await push(await localCopy(mine), texts, photos); // changed here after it was deleted elsewhere: keep it
+          else { if (mine && base !== undefined && same()) { await remove(id); changed.add(id); } mark(id, undefined, file); }
+          continue;
+        }
+        const theirs = x && await remoteCopy(x);
+        if (!theirs) { if (edited) await push(await localCopy(mine), texts, photos); else mark(id, base, file); continue; }
+        const stamp = theirs.whole ? file : undefined; // look again next time if a picture was missing
+        if (!mine) { if (await keep(theirs)) mark(id, theirs.r.updated, stamp); continue; }
+        const own = await localCopy(mine), equal = theirs.r.updated === mine.updated;
+        if (equal || mine.updated <= 1) { // same version: only fill in pictures, in either direction
+          if (mine.updated <= 1 && !equal) { if (await keep(theirs)) mark(id, theirs.r.updated, stamp); continue; }
+          const both = withPictures(own, theirs), lacks = both.photo && !theirs.photo || picIds(both.r).some(p => !theirs.pics[p]);
+          if (both.added && !await keep(both)) continue;
+          if (lacks) await push(both, texts, photos); else mark(id, mine.updated, stamp);
+        } else if (edited && theirs.r.updated === base) await push(own, texts, photos);
+        else if (!edited && sha[id] && theirs.r.updated > mine.updated) { if (await keep(theirs)) mark(id, theirs.r.updated, stamp); }
+        else { // changed on both devices: newest text wins, no picture is lost
+          const mineWins = mine.updated > theirs.r.updated, both = mineWins ? withPictures(own, theirs) : withPictures(theirs, own);
+          if (both.added) both.r.updated = Date.now();
+          if ((both.added || !mineWins) && !await keep(both)) continue;
+          if (both.added || mineWins) await push(both, texts, photos); else mark(id, both.r.updated, stamp);
+        }
+      }
+      full = false;
+    } while (again);
+    putSet('ghOk', Date.now()); delSet('ghErr');
+  } catch (e) {
+    putSet('ghErr', e instanceof GhError ? e.message : 'Synken misslyckades. Appen försöker igen senare.');
+    if (!(e instanceof GhError)) console.error(e);
+    retry = setTimeout(backup, 120000);
+  }
+  running = false; lastSync = Date.now(); showStatus();
+  if (changed.size) refreshView(changed);
+  return changed.size;
+}
+function refreshView(ids) { // show what came in, but leave search, filters and forms alone
+  const [, a, id, sub] = location.hash.split('/');
+  if (a === 'r' && ids.has(id) && sub !== 'redigera') route();
+  else if (!a && $('#hits')) { if (query || avoid.length || Object.keys(filter).length) $('#hits').innerHTML = listHtml(); else viewList(); }
+}
+function forget(id) { // remember a deletion until the other devices can see it
+  if (!ghOn()) return;
+  const s = ghState();
+  delete s.done[id]; s.gone.push(id); saveState(s); backup();
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastSync > 60000) backup(); });
 
 function statusHtml() {
   const err = getSet('ghErr'), ok = +getSet('ghOk'), n = waiting().length;
-  if (running) return 'Säkerhetskopierar till GitHub …';
-  return `${err ? `<strong>Obs! ${esc(err)}</strong> ` : ''}${ok ? `Senaste automatiska backupen: ${new Date(ok).toLocaleString('sv-SE', {dateStyle: 'short', timeStyle: 'short'})}.` : 'Ingen automatisk backup är gjord än.'}${n ? ` ${n} recept väntar.` : ''}`;
+  if (running) return 'Synkar med GitHub …';
+  return `${err ? `<strong>Obs! ${esc(err)}</strong> ` : ''}${ok ? `Senast synkad: ${new Date(ok).toLocaleString('sv-SE', {dateStyle: 'short', timeStyle: 'short'})}.` : 'Ingen synk är gjord än.'}${n ? ` ${n} recept väntar.` : ''}`;
 }
 const showStatus = () => $$('.bstat').forEach(e => e.innerHTML = statusHtml());
 addEventListener('online', () => backup());
@@ -614,24 +668,19 @@ function viewBackup() {
   <p id="filestatus">${fileStatus()}</p>
   <div class="actions"><button type="button" class="btn main" id="exp">Spara till fil</button><label class="btn">Läs in från fil<input class="vh" type="file" id="imp"></label></div>
   <p>Finns ett recept redan här behålls den nyaste versionen.</p>
-  <h2>Till GitHub, automatiskt</h2>${on ? `
-  <p>Ansluten till <strong>${esc(getSet('ghRepo'))}</strong>. Varje recept du sparar skickas dit med foto.</p><p class="bstat" role="status">${statusHtml()}</p>
-  <div class="actions"><button class="btn main" id="now">Säkerhetskopiera nu</button><button class="btn" id="get">Hämta från backup</button><button class="btn" id="off">Koppla från</button></div>
-  <p>Hämta från backup lägger till recept som saknas här. Finns receptet redan behålls den nyaste versionen.</p>` : `
-  <p>Recepten skickas till ett privat repository på GitHub varje gång du sparar.</p>
+  <h2>GitHub, automatiskt</h2>${on ? `
+  <p>Ansluten till <strong>${esc(getSet('ghRepo'))}</strong>. Recept, foton och stegbilder synkas mellan alla enheter som är anslutna hit.</p><p class="bstat" role="status">${statusHtml()}</p>
+  <div class="actions"><button class="btn main" id="now">Synka nu</button><button class="btn" id="off">Koppla från</button></div>
+  <p>Appen synkar när du öppnar den och när du sparar. Har samma recept ändrats på två enheter gäller den senaste texten, och bilder från båda behålls.</p>` : `
+  <p>Recept och bilder sparas i ett privat repository på GitHub och synkas mellan dina enheter.</p>
   <ol><li>Öppna <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener noreferrer">GitHub och skapa en nyckel</a>.</li><li>Ge den ett namn och välj hur länge den ska gälla.</li><li>Under Repository access: välj Only select repositories och ditt backup-repository.</li><li>Under Permissions: lägg till Contents och välj Read and write.</li><li>Skapa nyckeln, kopiera den och klistra in den här.</li></ol>
   <form id="gh" autocomplete="off"><label class="field"><span>Repository</span><input name="repo" required value="${esc(getSet('ghRepo') || 'Pelsius/recept_backup')}" autocapitalize="none" spellcheck="false"></label>
   <label class="field"><span>Nyckel</span><input name="token" type="password" required autocomplete="off"><small>Sparas bara på den här enheten och skickas bara till GitHub.</small></label>
-  <p class="warn" id="ghmsg" role="status"></p><div class="actions"><button class="btn main">Anslut</button></div></form>`}</div>`;
+  <p class="warn" id="ghmsg" role="status"></p><div class="actions"><button class="btn main">Anslut</button></div></form>`}<p><small>Version ${VERSION}</small></p></div>`;
   $('#exp').onclick = exportAll;
   $('#imp').onchange = e => e.target.files[0] && importFile(e.target.files[0]);
   if (on) {
-    $('#now').onclick = async () => { const s = ghState(); s.done = {}; saveState(s); await backup(); toast(getSet('ghErr') || 'Alla recept är säkerhetskopierade.'); }; // checks every recipe again
-    $('#get').onclick = async e => {
-      e.target.disabled = true;
-      try { const n = await restore(); toast(n ? `${n} recept hämtades.` : 'Allt i backupen fanns redan här.'); } catch (x) { toast(x instanceof GhError ? x.message : 'Recepten kunde inte hämtas. Försök igen.'); }
-      e.target.disabled = false; showStatus();
-    };
+    $('#now').onclick = async () => { const n = await backup(true); toast(getSet('ghErr') || (n ? `Klart. ${n} recept uppdaterades här.` : 'Klart. Allt är synkat.')); };
     $('#off').onclick = async () => { if (!await ask('Koppla från? Recepten på GitHub ligger kvar. Ta också bort nyckeln på GitHub om du inte ska använda den mer.', 'Koppla från')) return; ['ghToken', 'ghState', 'ghOk', 'ghErr'].forEach(delSet); viewBackup(); };
   } else $('#gh').onsubmit = async e => {
     e.preventDefault();
@@ -645,7 +694,7 @@ function viewBackup() {
       const path = '/contents/LAS-MIG.md', there = await gh(path, {repo, token});
       await gh(path, {repo, token, method: 'PUT', body: {message: 'Ansluter Mina recept', content: toB64(utf8(`# Backup från Mina recept\n\nSkapas automatiskt av appen. Ändra inte filerna för hand.\n\nSenast ansluten: ${new Date().toISOString()}\n`)), ...(there && {sha: there.sha})}});
       putSet('ghRepo', repo); putSet('ghToken', token); delSet('ghState'); delSet('ghErr');
-      viewBackup(); toast('Backupen är ansluten.'); backup();
+      viewBackup(); toast('Ansluten. Recepten synkas nu.'); backup();
     } catch (x) { say(x instanceof GhError ? x.message : 'Anslutningen misslyckades. Försök igen.'); }
     finally { b.disabled = false; }
   };
@@ -906,10 +955,10 @@ async function exportAll() {
   putSet('backup', Date.now()); viewBackup();
 }
 const imgUrl = s => typeof s === 'string' && /^data:image\//.test(s) ? s : null;
-// Copy only known fields; null when invalid or when this device already has the same or a newer version
+const hasNewest = x => (recipes.get(x?.id)?.updated ?? -1) >= (+x?.updated || 0); // this device has the same or a newer version
+// Copy only known fields; null when invalid
 function cleanRecipe(x) {
   if (!x || !x.title || !/^[\w-]+$/.test(x.id)) return null;
-  if (recipes.has(x.id) && (recipes.get(x.id).updated || 0) >= (+x.updated || 0)) return null;
   const r = {id: x.id, updated: +x.updated || 0, thumb: imgUrl(x.thumb)};
   for (const k of ['title', 'lead', 'tags', 'ingredients', 'steps', 'tips', 'source']) r[k] = String(x[k] ?? '');
   for (const k of ['portions', 'time', 'fx', 'fy', 'pw', 'ph']) r[k] = Number.isFinite(+x[k]) ? +x[k] : 0;
@@ -922,7 +971,7 @@ async function importFile(file) {
   try { data = JSON.parse(await file.text()); } catch {}
   if (data?.app !== 'mina-recept' || !Array.isArray(data.recipes)) return toast('Filen är inte en säkerhetskopia från Mina recept.');
   let n = 0;
-  try { for (const x of data.recipes) { const r = cleanRecipe(x); if (r) { const {pics, list} = cleanPics(x.stepPics, p => x.stepPhotos?.[p]); r.stepPics = list; await store(r, imgUrl(x.photo), pics); n++; } } }
+  try { for (const x of data.recipes) { const r = hasNewest(x) ? null : cleanRecipe(x); if (r) { const {pics, list} = cleanPics(x.stepPics, p => x.stepPhotos?.[p]); r.stepPics = list; await store(r, imgUrl(x.photo), pics); n++; } } }
   catch { toast(`Lagringen är full. ${n} recept lästes in.`); return viewBackup(); }
   viewBackup(); toast(n ? `${n} recept lästes in.` : 'Allt i säkerhetskopian fanns redan här.'); backup();
 }
@@ -1113,7 +1162,7 @@ async function viewEdit(r) {
     if (!photo) return $('#crop').innerHTML = '';
     const b = blurry(d.pw, d.ph);
     if (b.length) $('#pw').textContent = `Fotot har låg upplösning och kan bli suddigt i: ${b.join(', ')}.`;
-    const fig = (ar, n, extra = '') => `<figure><div class="c ${extra && 'orig'}" style="aspect-ratio:${ar}"><img src="${esc(photo)}" alt="">${extra}</div><figcaption>${n}</figcaption></figure>`;
+    const fig = (ar, n, extra = '') => `<figure><div class="c ${extra && 'orig'}" style="aspect-ratio:${ar};--ar:${ar}"><img src="${esc(photo)}" alt="">${extra}</div><figcaption>${n}</figcaption></figure>`;
     $('#crop').innerHTML = `<div class="crops">${fig(`${d.pw}/${d.ph}`, 'Klicka på det viktigaste', '<span class="dot"></span>')}${Object.values(LAYOUTS).filter(l => l.w).map(l => fig(`${l.w}/${l.h}`, l.name)).join('')}</div>
     <div class="range"><label for="fx">Flytta i sidled</label><input type="range" id="fx" min="0" max="100"><label for="fy">Flytta i höjdled</label><input type="range" id="fy" min="0" max="100"></div>`;
     $('.orig').onclick = e => { const b = $('.orig').getBoundingClientRect(); d.fx = Math.round((e.clientX - b.left) / b.width * 100); d.fy = Math.round((e.clientY - b.top) / b.height * 100); touch(); place(); };
