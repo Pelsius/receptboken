@@ -57,7 +57,9 @@ input[type=checkbox],input[type=range]{accent-color:var(--accent)}
 
 /* ---------- Header ---------- */
 .top{display:flex;align-items:center;gap:8px 20px;padding-block:16px;flex-wrap:wrap}
-.brand{font:700 1.6rem/1 var(--display);color:var(--ink);text-decoration:none;margin-right:auto;padding:10px 0}
+.brand{display:flex;align-items:center;gap:12px;font:700 1.6rem/1 var(--display);color:var(--ink);text-decoration:none;margin-right:auto;white-space:nowrap}
+.brand svg{flex:none;width:48px;height:48px;padding:11px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface);fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.brand:hover svg{background:var(--tint)}
 .top>a:not(.brand,.btn){color:var(--ink);text-underline-offset:4px;padding:10px 0}
 /* Split theme button: icon switches at once, arrow opens the list */
 .theme{display:flex;border:1.5px solid var(--line);border-radius:var(--r);background:var(--surface)}
@@ -217,7 +219,9 @@ dialog p{margin-bottom:18px}
   body{padding-bottom:calc(var(--bar) + env(safe-area-inset-bottom))}
   main{padding-bottom:32px}
   .top{padding-block:10px;flex-wrap:nowrap}
+  .top{gap:8px}
   .top>a:not(.brand){display:none}
+  .brand{gap:8px;font-size:1.2rem}
   .tabbar{position:fixed;inset:auto 0 0;z-index:15;display:grid;grid-template-columns:1fr 1fr;padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1.5px solid var(--soft)}
   .tabbar a{display:grid;justify-items:center;align-content:center;gap:3px;height:var(--bar);color:var(--ink);font-size:.875rem;font-weight:600;text-decoration:none}
   .tabbar a:focus-visible{outline-offset:-4px}
@@ -244,7 +248,6 @@ dialog p{margin-bottom:18px}
   .card h2{font-size:1.2rem}
   .recipe .head{margin-inline:8px;padding:20px}
   form.panel>.actions:last-child{position:sticky;bottom:calc(var(--bar) + env(safe-area-inset-bottom));z-index:5;margin:0 -20px -20px;padding:12px 20px;border-top:1.5px solid var(--soft);border-radius:0 0 var(--R) var(--R);background:var(--surface)}
-  .foot .btn{flex:1 1 100%}
   /* Icon with a small label, three across */
   .tools{display:grid;grid-template-columns:repeat(3,1fr)}
   .tools .btn{flex-direction:column;gap:4px;min-height:66px;padding:8px 4px;font-size:.9375rem}
@@ -332,14 +335,14 @@ dialog p{margin-bottom:18px}
 }
 </style></head>
 <body>
-<header><div class="wrap top"><a class="brand" href="#/">Mina recept</a>
+<header><div class="wrap top"><a class="brand" href="#/" aria-label="Hem, Mina recept"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 9.5V20h13V9.5M10 20v-6h4v6"/></svg><span>Mina recept</span></a>
 <div class="theme"><button type="button" id="themebtn"></button><details id="thememenu" class="pop"><summary aria-label="Välj tema"></summary><div></div></details></div>
-<details id="mainmenu" class="pop"><summary aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><div><a href="#/backup" data-tab="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5M7 19a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 19z"/></svg><span>Backup</span></a><a href="#/foto" data-tab="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7"/></svg><span>Fotoguide</span></a></div></details>
+<details id="mainmenu" class="pop"><summary aria-label="Meny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></summary><div><a href="#/backup" data-tab="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V8M8.5 11.5 12 8l3.5 3.5M7 19a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.8 3.8 0 0 1 17.5 19z"/></svg><span>Backup och synk</span></a><a href="#/foto" data-tab="foto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h4l2-3h4l2 3h4v11H4zM12 10a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7"/></svg><span>Fotoguide</span></a></div></details>
 <a class="btn main" href="#/ny">Nytt recept</a></div></header>
 <main class="wrap"><div id="app"></div></main>
 <nav class="tabbar" aria-label="Huvudmeny"><a href="#/" data-tab=""><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h14v14H6a2 2 0 0 0 0 4h14v-4M9 8h7"/></svg><span>Recept</span></a><a href="#/ny" data-tab="ny"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Nytt</span></a></nav>
 <script>
-const VERSION = '2026-12-30 01:58';
+const VERSION = '2026-12-30 12:19';
 /* ---------- Automatic tags ---------- */
 // Tags we know about, by filter group; anything else is the user's own
 const GROUPS = {
@@ -743,7 +746,7 @@ addEventListener('online', () => backup());
 
 function viewBackup() {
   const on = ghOn();
-  app.innerHTML = `<div class="panel guide"><h1>Backup</h1>
+  app.innerHTML = `<div class="panel guide"><h1>Backup och synk</h1>
   <h2>Till fil</h2><p>Alla recept och foton sparas i en fil som du kan lägga på Drive, OneDrive eller datorn. Med filen kan du också flytta recepten till en annan enhet.</p>
   <p id="filestatus">${fileStatus()}</p>
   <div class="actions"><button type="button" class="btn main" id="exp">Spara till fil</button><label class="btn">Läs in från fil<input class="vh" type="file" id="imp"></label></div>
@@ -997,8 +1000,7 @@ function viewList() {
   <button type="button" id="showf" aria-expanded="${showFilters}" aria-controls="filters"></button>
   <div class="filters" id="filters">${[...Object.keys(GROUPS), OWN].filter(g => n[g]).map(g => drop(g, (g === 'Måltid' ? GROUPS[g] : Object.keys(n[g]).sort(sv.compare)).map(t => [t, `${t} (${n[g][t]})`]), filter[g] || [])).join('')}${drop(AVOID, ALLERGEN_NAMES.map(a => [a, a]), avoid)}<button type="button" id="clear">Rensa</button><button type="button" id="hitsbtn"></button></div><p id="avoidinfo">Döljer recept där allergenen hittats i ingredienslistan. Sökningen kan missa något, så läs alltid förpackningen.</p></section>
   <div id="hits" aria-live="polite">${listHtml()}</div>
-  <footer class="foot"><p>${ghOn() ? `<span class="bstat">${statusHtml()}</span>` : backupText()}</p>
-  <a class="btn" href="#/backup">Backup</a></footer>`;
+  <footer class="foot"><p>${ghOn() ? `<span class="bstat">${statusHtml()}</span>` : backupText()}</p></footer>`;
   const upd = () => { $('#hits').innerHTML = listHtml(); $('#clear').hidden = !query && !avoid.length && !Object.keys(filter).length; $('#avoidinfo').hidden = !avoid.length;
     $('#hitsbtn').textContent = `Visa ${$$('.card').length} recept`;
     const n = Object.values(filter).flat().length + avoid.length;
